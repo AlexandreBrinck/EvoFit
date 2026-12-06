@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Novo treino', $usuarioLogado, 'treinos');
 ?>
-    <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $alunoId ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $alunoId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Novo treino</h2>
     <p class="nota">Aluno: <strong><?= htmlspecialchars($aluno['nome_completo'], ENT_QUOTES, 'UTF-8') ?></strong></p>
 

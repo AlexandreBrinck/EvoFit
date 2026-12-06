@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Registrar entrada', $usuarioLogado, 'frequencia');
 ?>
-    <a href="/evfit/pages/frequencia/geral.php" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/frequencia/geral.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Registrar entrada</h2>
 
     <?php if (!empty($erros)): ?>

@@ -100,7 +100,7 @@ $mensagemErroCard = 'Não foi possível carregar estas informações.';
 
 iniciarLayout($aluno['nome_completo'], $usuarioLogado, 'alunos');
 ?>
-    <a href="/evfit/pages/alunos/index.php" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/alunos/index.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
 
     <?php if ($aluno['status'] !== 'ativo'): ?>
         <div class="alerta alerta-aviso" style="margin-top:12px;">

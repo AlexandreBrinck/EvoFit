@@ -25,7 +25,7 @@ if (!$exercicio) {
 
 iniciarLayout($exercicio['nome'], $usuarioLogado, 'exercicios');
 ?>
-    <a href="/evfit/pages/exercicios/index.php" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/exercicios/index.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2><?= htmlspecialchars($exercicio['nome'], ENT_QUOTES, 'UTF-8') ?></h2>
         <a href="/evfit/pages/exercicios/editar.php?id=<?= (int) $exercicio['id'] ?>" class="btn-primario">Editar</a>

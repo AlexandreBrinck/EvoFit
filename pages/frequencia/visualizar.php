@@ -28,7 +28,7 @@ if (!$registro) {
 
 iniciarLayout('Frequência de ' . $registro['aluno_nome'], $usuarioLogado, 'frequencia');
 ?>
-    <a href="/evfit/pages/frequencia/index.php?aluno_id=<?= (int) $registro['aluno_id'] ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/frequencia/index.php?aluno_id=<?= (int) $registro['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Entrada registrada</h2>
 
     <div class="detalhes-card">

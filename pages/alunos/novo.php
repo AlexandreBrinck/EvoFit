@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Novo aluno', $usuarioLogado, 'alunos');
 ?>
-    <a href="/evfit/pages/alunos/index.php" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/alunos/index.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Novo aluno</h2>
 
     <?php if (!empty($erros)): ?>

@@ -68,7 +68,7 @@ unset($_SESSION['flash_erro']);
 
 iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $treino['aluno_id'] ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $treino['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar treino</h2>
     <p class="nota">
         Aluno: <strong><?= htmlspecialchars($treino['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></strong> -

@@ -976,6 +976,31 @@ button.sidebar-sair {
     text-decoration: underline;
 }
 
+/* Link de voltar no topo das paginas internas: um pouco maior que os
+   links de acao e com seta em SVG (a seta de texto ficava fina demais). */
+.link-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--laranja);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.link-voltar .icon {
+    stroke-width: 2.5;
+    transition: transform var(--transicao);
+}
+
+.link-voltar:hover {
+    color: var(--laranja-escuro);
+}
+
+.link-voltar:hover .icon {
+    transform: translateX(-3px);
+}
+
 .link-acao-botao {
     background: none;
     border: none;
@@ -2239,6 +2264,7 @@ html.js-ativo .so-sem-js {
     .botoes-relatorio,
     .cabecalho-pagina,
     .link-acao,
+    .link-voltar,
     .acoes,
     .estado-vazio-icone {
         display: none !important;

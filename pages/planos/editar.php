@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Editar plano', $usuarioLogado, 'planos');
 ?>
-    <a href="/evfit/pages/planos/index.php" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/planos/index.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar plano</h2>
 
     <?php if (!empty($erros)): ?>

@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Editar avaliação', $usuarioLogado, 'avaliacoes');
 ?>
-    <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $avaliacao['aluno_id'] ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $avaliacao['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar avaliação física</h2>
     <p class="nota">Aluno: <strong><?= htmlspecialchars($avaliacao['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></strong></p>
 

@@ -74,7 +74,7 @@ if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
 
 iniciarLayout('Relatório Financeiro', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
+    <a href="/evfit/pages/relatorios/index.php" class="link-voltar"><?= icone('arrow-left') ?> Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório Financeiro</h2>
         <?php botoesRelatorio(urlExportacaoCsv()); ?>

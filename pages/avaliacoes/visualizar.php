@@ -34,7 +34,7 @@ try {
 
 iniciarLayout('Avaliação de ' . $avaliacao['aluno_nome'], $usuarioLogado, 'avaliacoes');
 ?>
-    <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $avaliacao['aluno_id'] ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $avaliacao['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Avaliação de <?= htmlspecialchars(formatarData($avaliacao['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podeGerenciar): ?>

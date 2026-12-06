@@ -42,7 +42,7 @@ unset($_SESSION['flash_sucesso']);
 
 iniciarLayout('Treinos de ' . $aluno['nome_completo'], $usuarioLogado, 'treinos', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/alunos/visualizar.php?id=<?= (int) $alunoId ?>" class="link-acao">&larr; Voltar ao aluno</a>
+    <a href="/evfit/pages/alunos/visualizar.php?id=<?= (int) $alunoId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar ao aluno</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Treinos de <?= htmlspecialchars($aluno['nome_completo'], ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podeGerenciar): ?>

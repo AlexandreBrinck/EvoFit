@@ -68,7 +68,7 @@ if (!$cancelada && $valorRestante > 0 && $_SERVER['REQUEST_METHOD'] === 'POST') 
 
 iniciarLayout('Registrar pagamento', $usuarioLogado, 'pagamentos');
 ?>
-    <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $mensalidadeId ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $mensalidadeId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Registrar pagamento</h2>
     <p class="nota">
         Aluno: <strong><?= htmlspecialchars($mensalidade['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></strong> -

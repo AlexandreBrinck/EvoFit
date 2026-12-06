@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Gerar mensalidade', $usuarioLogado, 'mensalidades');
 ?>
-    <a href="/evfit/pages/alunos/plano.php?id=<?= (int) $alunoPlano['aluno_id'] ?>" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/alunos/plano.php?id=<?= (int) $alunoPlano['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Gerar mensalidade</h2>
     <p class="nota">
         Aluno: <strong><?= htmlspecialchars($alunoPlano['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></strong> -

@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Editar exercício', $usuarioLogado, 'exercicios');
 ?>
-    <a href="/evfit/pages/exercicios/index.php" class="link-acao">&larr; Voltar</a>
+    <a href="/evfit/pages/exercicios/index.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar exercício</h2>
 
     <?php if (!empty($erros)): ?>
