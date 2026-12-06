@@ -1,0 +1,1780 @@
+/* ============================================================
+   EvoFit — Design system
+   Mantem os nomes de classe ja usados no conteudo das paginas
+   (tabela, badge, form-cadastro, stat-card, etc.) para que nenhum
+   HTML interno precisasse ser reescrito - apenas a aparencia e a
+   estrutura de navegacao (sidebar) mudaram.
+   ============================================================ */
+
+:root {
+    /* Marca */
+    --preto: #0B0B0B;
+    --branco: #FFFFFF;
+    --laranja: #E85D04;
+    --laranja-escuro: #C44E02;
+    --laranja-claro: #FFF1E6;
+
+    /* Neutros */
+    --cinza-900: #171717;
+    --cinza-800: #262626;
+    --cinza-700: #404040;
+    --cinza-600: #595959;
+    --cinza-500: #767676;
+    --cinza-400: #9C9C9C;
+    --cinza-300: #D4D4D4;
+    --cinza-200: #E5E5E5;
+    --cinza-100: #F2F2F2;
+    --cinza-50: #FAFAFA;
+
+    /* Aliases legados (mantidos - usados em todo o CSS abaixo) */
+    --cinza-escuro: var(--cinza-700);
+    --cinza-claro: var(--cinza-100);
+    --cinza-borda: var(--cinza-300);
+
+    /* Semanticas (tons discretos, nao saturados) */
+    --cor-sucesso: #1E7E34;
+    --cor-sucesso-bg: #E6F4EA;
+    --cor-sucesso-borda: #BEE3C8;
+    --cor-aviso: #9A5B00;
+    --cor-aviso-bg: #FFF4E5;
+    --cor-aviso-borda: #F5DAA8;
+    --cor-erro: #B3261E;
+    --cor-erro-bg: #FDECEA;
+    --cor-erro-borda: #F5C2C0;
+    --cor-info: #3B5BA5;
+    --cor-info-bg: #EAF0FB;
+    --cor-info-borda: #C7D7F2;
+
+    /* Espacamento */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+    --sp-10: 40px;
+
+    /* Forma */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    /* Sombra */
+    --shadow-sm: 0 1px 2px rgba(10, 10, 10, 0.06);
+    --shadow-md: 0 2px 10px rgba(10, 10, 10, 0.08);
+    --shadow-lg: 0 12px 28px rgba(10, 10, 10, 0.14);
+
+    /* Movimento */
+    --transicao: 150ms ease;
+
+    /* Layout */
+    --sidebar-largura: 256px;
+    --topbar-mobile-altura: 56px;
+
+    /* ========================================================
+       Sistema de profundidade / movimento
+       Tokens aditivos - nada acima foi renomeado ou removido.
+       ======================================================== */
+
+    /* Superficies por camada (nomeiam valores ja usados + 2 novos) */
+    --superficie-app: var(--cinza-100);
+    --superficie-principal: var(--cinza-50);
+    --superficie-cartao: var(--branco);
+    --superficie-cartao-hover: #FDFDFD;
+    --superficie-destaque: var(--laranja);
+
+    /* Sombra ampliada nas pontas (sm/md/lg permanecem como estavam) */
+    --shadow-xs: 0 1px 1px rgba(10, 10, 10, 0.04);
+    --shadow-xl: 0 20px 40px rgba(10, 10, 10, 0.16);
+    --shadow-cartao-hover: 0 8px 20px rgba(10, 10, 10, 0.10);
+
+    /* Bordas sutis para separar camadas sem depender so de sombra */
+    --borda-sutil: rgba(10, 10, 10, 0.06);
+    --borda-sutil-clara: rgba(255, 255, 255, 0.08);
+
+    /* Acento de marca, uso comedido (hero, ilustracao de login, icones de destaque) */
+    --gradiente-marca: linear-gradient(135deg, var(--laranja) 0%, var(--laranja-escuro) 100%);
+    --gradiente-superficie: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 100%);
+
+    /* Escala de movimento - --transicao mantem o valor exato de sempre */
+    --duracao-rapida: 150ms;
+    --duracao-media: 240ms;
+    --duracao-lenta: 420ms;
+    --easing-padrao: cubic-bezier(0.4, 0, 0.2, 1);
+    --easing-saida: cubic-bezier(0.16, 1, 0.3, 1);
+    --transicao-media: var(--duracao-media) var(--easing-padrao);
+
+    /* Escala tipografica nomeada (nao altera body/h1-h4 existentes) */
+    --texto-display: 2.25rem;
+    --texto-titulo: 1.5rem;
+    --texto-subtitulo: 1.05rem;
+    --texto-corpo: 0.95rem;
+    --texto-legenda: 0.78rem;
+}
+
+/* ============================================================
+   Reset / base
+   ============================================================ */
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    background-color: var(--cinza-100);
+    color: var(--preto);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+a {
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--laranja);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+button {
+    font-family: inherit;
+}
+
+.logo {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.logo span {
+    color: var(--laranja);
+}
+
+/* ============================================================
+   Tela de login
+   ============================================================ */
+.auth-pagina {
+    min-height: 100vh;
+    display: flex;
+    background-color: var(--preto);
+}
+
+.auth-ilustracao {
+    display: none;
+    flex: 1.1;
+    background:
+        radial-gradient(circle at 20% 20%, rgba(232, 93, 4, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(232, 93, 4, 0.18), transparent 50%),
+        linear-gradient(160deg, #141414 0%, #0B0B0B 100%);
+    color: var(--branco);
+    padding: var(--sp-10);
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.auth-ilustracao .logo {
+    font-size: 1.8rem;
+}
+
+.auth-ilustracao-texto h2 {
+    font-size: 2.1rem;
+    max-width: 420px;
+    margin: 0 0 var(--sp-3);
+}
+
+.auth-ilustracao-texto p {
+    color: var(--cinza-300);
+    max-width: 380px;
+    font-size: 0.95rem;
+}
+
+.auth-ilustracao-rodape {
+    color: var(--cinza-500);
+    font-size: 0.8rem;
+}
+
+@media (min-width: 860px) {
+    .auth-ilustracao {
+        display: flex;
+    }
+}
+
+.auth-container {
+    flex: 1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-6);
+    background-color: var(--cinza-100);
+}
+
+.auth-box {
+    background-color: var(--branco);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: var(--sp-8);
+    width: 100%;
+    max-width: 380px;
+}
+
+.auth-box .logo {
+    display: block;
+    margin-bottom: var(--sp-1);
+}
+
+.subtitulo {
+    color: var(--cinza-600);
+    margin: 4px 0 var(--sp-6);
+    font-size: 0.95rem;
+}
+
+.auth-box form {
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-box label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: var(--sp-1);
+    color: var(--cinza-800);
+}
+
+.auth-box input {
+    padding: 12px 14px;
+    margin-bottom: var(--sp-4);
+    border: 1.5px solid var(--cinza-borda);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+
+.auth-box input:focus {
+    outline: none;
+    border-color: var(--laranja);
+    box-shadow: 0 0 0 3px var(--laranja-claro);
+}
+
+.auth-box button {
+    background-color: var(--laranja);
+    color: var(--branco);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 13px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--transicao), transform var(--transicao);
+    margin-top: var(--sp-2);
+}
+
+.auth-box button:hover {
+    background-color: var(--laranja-escuro);
+}
+
+.auth-box button:active {
+    transform: translateY(1px);
+}
+
+.auth-box button:disabled,
+.auth-box button.is-loading {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.auth-rodape {
+    margin: var(--sp-6) 0 0;
+    font-size: 0.88rem;
+    color: var(--cinza-600);
+    text-align: center;
+}
+
+.auth-rodape a {
+    display: inline-block;
+    color: var(--laranja-escuro);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.auth-rodape a:hover {
+    text-decoration: underline;
+}
+
+/* Cadastro de academia: caixa mais larga, com duas secoes (academia e
+   administrador) em grade de duas colunas no desktop. */
+.auth-box.auth-box-largo {
+    max-width: 640px;
+}
+
+.auth-box .auth-secao {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--laranja-escuro);
+    margin: var(--sp-2) 0 var(--sp-3);
+    padding-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--cinza-200);
+}
+
+.auth-grade {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--sp-4);
+}
+
+.auth-grade > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.auth-grade .auth-campo-largo {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 560px) {
+    .auth-grade {
+        grid-template-columns: 1fr;
+    }
+}
+
+.auth-box button.is-loading::after {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+    animation: girar 0.6s linear infinite;
+}
+
+/* ============================================================
+   Alertas (mensagens de feedback - nao confundir com o modulo
+   "Alertas" do sistema)
+   ============================================================ */
+.alerta {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--sp-4);
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+}
+
+.alerta-erro {
+    background-color: var(--cor-erro-bg);
+    color: var(--cor-erro);
+    border-color: var(--cor-erro-borda);
+}
+
+.alerta-sucesso {
+    background-color: var(--cor-sucesso-bg);
+    color: var(--cor-sucesso);
+    border-color: var(--cor-sucesso-borda);
+}
+
+.alerta-info {
+    background-color: var(--cor-info-bg);
+    color: var(--cor-info);
+    border-color: var(--cor-info-borda);
+}
+
+.alerta-aviso {
+    background-color: var(--cor-aviso-bg);
+    color: var(--cor-aviso);
+    border-color: var(--cor-aviso-borda);
+}
+
+.alerta-erro ul,
+.alerta-aviso ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+/* ============================================================
+   Shell principal: sidebar + conteudo
+   ============================================================ */
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: var(--sidebar-largura);
+    flex-shrink: 0;
+    background-color: var(--preto);
+    color: var(--branco);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 40;
+    box-shadow: inset -1px 0 0 var(--borda-sutil-clara);
+}
+
+.sidebar-marca {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-5) var(--sp-5) var(--sp-4);
+}
+
+.sidebar-fechar {
+    display: none;
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--cinza-400);
+    cursor: pointer;
+    padding: var(--sp-1);
+}
+
+.sidebar-usuario {
+    margin: 0 var(--sp-4) var(--sp-4);
+    padding: var(--sp-3);
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-md);
+}
+
+.sidebar-usuario-academia {
+    font-size: 0.72rem;
+    color: var(--cinza-400);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+}
+
+.sidebar-usuario-nome {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--branco);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar-usuario-perfil {
+    font-size: 0.72rem;
+    color: var(--laranja);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.sidebar-nav {
+    flex: 1;
+    padding: 0 var(--sp-3);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 10px var(--sp-3);
+    border-radius: var(--radius-sm);
+    color: var(--cinza-300);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: background-color var(--transicao), color var(--transicao), transform var(--transicao);
+}
+
+.sidebar-link .icon {
+    flex-shrink: 0;
+    opacity: 0.85;
+    transition: opacity var(--transicao);
+}
+
+.sidebar-link:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--branco);
+    transform: translateX(2px);
+}
+
+.sidebar-link.ativo {
+    background-color: var(--laranja);
+    color: var(--branco);
+    font-weight: 700;
+    transition: background-color var(--transicao-media), color var(--transicao-media);
+}
+
+.sidebar-link.ativo .icon {
+    opacity: 1;
+}
+
+.sidebar-rodape {
+    padding: var(--sp-3);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-sair {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 10px var(--sp-3);
+    border-radius: var(--radius-sm);
+    color: var(--cinza-300);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: background-color var(--transicao), color var(--transicao);
+}
+
+.sidebar-sair:hover {
+    background-color: rgba(232, 93, 4, 0.18);
+    color: var(--branco);
+}
+
+.topbar-mobile {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    align-items: center;
+    gap: var(--sp-3);
+    height: var(--topbar-mobile-altura);
+    padding: 0 var(--sp-4);
+    background-color: var(--preto);
+    color: var(--branco);
+}
+
+.topbar-mobile .logo {
+    font-size: 1.2rem;
+}
+
+.menu-toggle {
+    background: none;
+    border: none;
+    color: var(--branco);
+    cursor: pointer;
+    padding: var(--sp-1);
+    display: flex;
+}
+
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+    z-index: 35;
+}
+
+.conteudo-area {
+    flex: 1;
+    min-width: 0;
+}
+
+.conteudo {
+    max-width: 760px;
+    margin: var(--sp-8) auto;
+    padding: 0 var(--sp-6);
+}
+
+.conteudo-larga {
+    max-width: 1180px;
+}
+
+@media (max-width: 960px) {
+    .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        transition: transform var(--transicao);
+        box-shadow: var(--shadow-lg);
+    }
+
+    body.sidebar-aberta .sidebar {
+        transform: translateX(0);
+    }
+
+    body.sidebar-aberta .sidebar-overlay {
+        display: block;
+    }
+
+    .sidebar-fechar {
+        display: block;
+    }
+
+    .topbar-mobile {
+        display: flex;
+    }
+
+    .conteudo,
+    .conteudo-larga {
+        margin: var(--sp-5) auto;
+        padding: 0 var(--sp-4);
+    }
+}
+
+/* ============================================================
+   Cabecalhos de pagina / secao
+   ============================================================ */
+.cabecalho-pagina {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+}
+
+.cabecalho-pagina h2 {
+    margin: 0 auto 0 0;
+    font-size: 1.5rem;
+}
+
+.dashboard-secao-titulo {
+    margin: var(--sp-8) 0 var(--sp-3);
+    color: var(--preto);
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.dashboard-secao-titulo:first-child {
+    margin-top: 0;
+}
+
+.dashboard-secao-sub {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--cinza-500);
+}
+
+/* ============================================================
+   Botoes
+   ============================================================ */
+.btn-primario,
+.btn-secundario,
+.btn-outline-laranja,
+.btn-logout,
+.btn-perigo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 var(--sp-4);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao), transform var(--transicao-media), box-shadow var(--transicao-media);
+    white-space: nowrap;
+}
+
+.btn-primario:hover,
+.btn-secundario:hover,
+.btn-outline-laranja:hover,
+.btn-logout:hover,
+.btn-perigo:hover {
+    transform: translateY(-1px);
+}
+
+.btn-primario:active,
+.btn-secundario:active,
+.btn-outline-laranja:active,
+.btn-logout:active,
+.btn-perigo:active {
+    transform: translateY(1px);
+}
+
+.btn-primario:disabled,
+.btn-secundario:disabled,
+.btn-outline-laranja:disabled,
+.btn-logout:disabled,
+.btn-perigo:disabled,
+.btn-primario.is-loading,
+.btn-secundario.is-loading,
+.btn-outline-laranja.is-loading,
+.btn-logout.is-loading,
+.btn-perigo.is-loading {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    pointer-events: none;
+}
+
+.btn-primario.is-loading::after,
+.btn-secundario.is-loading::after,
+.btn-outline-laranja.is-loading::after,
+.btn-logout.is-loading::after,
+.btn-perigo.is-loading::after {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-top-color: currentColor;
+    animation: girar 0.6s linear infinite;
+}
+
+@keyframes girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.btn-primario {
+    background-color: var(--laranja);
+    background-image: var(--gradiente-marca);
+    color: var(--branco);
+}
+
+.btn-primario:hover {
+    background-color: var(--laranja-escuro);
+}
+
+.btn-secundario {
+    background-color: transparent;
+    color: var(--preto);
+    border-color: var(--cinza-borda);
+}
+
+.btn-secundario:hover {
+    background-color: var(--cinza-100);
+    border-color: var(--cinza-400);
+}
+
+.btn-outline-laranja {
+    background-color: transparent;
+    color: var(--laranja);
+    border-color: var(--laranja);
+}
+
+.btn-outline-laranja:hover {
+    background-color: var(--laranja-claro);
+}
+
+.btn-logout {
+    color: var(--branco);
+    background-color: var(--laranja);
+}
+
+.btn-logout:hover {
+    background-color: var(--laranja-escuro);
+}
+
+.btn-perigo {
+    background-color: transparent;
+    color: var(--cor-erro);
+    border-color: var(--cor-erro-borda);
+}
+
+.btn-perigo:hover {
+    background-color: var(--cor-erro-bg);
+}
+
+/* ============================================================
+   Tabelas
+   ============================================================ */
+.tabela-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    background-color: var(--branco);
+}
+
+.tabela {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    background-color: var(--branco);
+    font-size: 0.875rem;
+}
+
+.tabela th,
+.tabela td {
+    text-align: left;
+    padding: 13px var(--sp-4);
+    border-bottom: 1px solid var(--cinza-200);
+    white-space: nowrap;
+}
+
+.tabela td:first-child,
+.tabela th:first-child {
+    white-space: normal;
+}
+
+.tabela th {
+    background-color: var(--cinza-50);
+    color: var(--cinza-600);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--cinza-200);
+}
+
+.tabela tbody tr {
+    transition: background-color var(--transicao);
+}
+
+.tabela tbody tr:hover {
+    background-color: var(--cinza-50);
+}
+
+.tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Primeira coluna fixa ao rolar horizontalmente (celular/tablet) -
+   mantem o identificador da linha (normalmente o nome do aluno)
+   visivel mesmo com a tabela rolada, sem precisar de markup extra. */
+@media (max-width: 720px) {
+    .tabela {
+        font-size: 0.82rem;
+    }
+
+    .tabela th,
+    .tabela td {
+        padding: 11px var(--sp-3);
+    }
+
+    .tabela td:first-child,
+    .tabela th:first-child {
+        position: sticky;
+        left: 0;
+        background-color: inherit;
+        box-shadow: 1px 0 0 var(--cinza-200);
+    }
+
+    .tabela th:first-child {
+        background-color: var(--cinza-50);
+    }
+
+    .tabela tbody td:first-child {
+        background-color: var(--branco);
+        font-weight: 600;
+    }
+
+    .tabela tbody tr:hover td:first-child {
+        background-color: var(--cinza-50);
+    }
+}
+
+/* ============================================================
+   Badges / status
+   ============================================================ */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.4;
+    transition: transform var(--transicao);
+}
+
+.tabela tbody tr:hover .badge {
+    transform: scale(1.04);
+}
+
+.badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    flex-shrink: 0;
+}
+
+.badge-ativo {
+    background-color: var(--cor-sucesso-bg);
+    color: var(--cor-sucesso);
+}
+
+.badge-inativo {
+    background-color: var(--cor-erro-bg);
+    color: var(--cor-erro);
+}
+
+.badge-pendente {
+    background-color: var(--cor-aviso-bg);
+    color: var(--cor-aviso);
+}
+
+.badge-neutro {
+    background-color: var(--cinza-200);
+    color: var(--cinza-600);
+}
+
+/* ============================================================
+   Acoes de tabela / links
+   ============================================================ */
+.acoes {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    white-space: nowrap;
+}
+
+.link-acao {
+    color: var(--laranja);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.link-acao:hover {
+    text-decoration: underline;
+}
+
+.link-acao-botao {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--laranja);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.link-acao-botao:hover {
+    text-decoration: underline;
+}
+
+.form-inline {
+    display: inline;
+}
+
+/* ============================================================
+   Formularios
+   ============================================================ */
+.form-cadastro {
+    background-color: var(--branco);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--cinza-200);
+    padding: var(--sp-6);
+    max-width: 520px;
+}
+
+.form-cadastro.largo {
+    max-width: 720px;
+}
+
+.form-cadastro label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--cinza-700);
+}
+
+.form-cadastro input,
+.form-cadastro select,
+.form-cadastro textarea {
+    width: 100%;
+    height: 42px;
+    padding: 0 var(--sp-3);
+    margin-bottom: var(--sp-4);
+    border: 1.5px solid var(--cinza-borda);
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    font-family: inherit;
+    background-color: var(--branco);
+    color: var(--preto);
+    transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+
+.form-cadastro textarea {
+    height: auto;
+    padding: var(--sp-3);
+    resize: vertical;
+    min-height: 90px;
+}
+
+.form-cadastro input:focus,
+.form-cadastro select:focus,
+.form-cadastro textarea:focus {
+    outline: none;
+    border-color: var(--laranja);
+    box-shadow: 0 0 0 3px var(--laranja-claro);
+}
+
+.form-cadastro input.campo-erro,
+.form-cadastro select.campo-erro,
+.form-cadastro textarea.campo-erro {
+    border-color: var(--cor-erro);
+}
+
+.form-cadastro input.campo-erro:focus,
+.form-cadastro select.campo-erro:focus,
+.form-cadastro textarea.campo-erro:focus {
+    border-color: var(--cor-erro);
+    box-shadow: 0 0 0 3px var(--cor-erro-bg);
+}
+
+.form-cadastro input::placeholder,
+.form-cadastro textarea::placeholder {
+    color: var(--cinza-400);
+}
+
+/* Grade opcional de 2 colunas para formularios longos - usada
+   envolvendo pares label+input em ".campo-grid". Formularios que nao
+   usam esse wrapper continuam em coluna unica normalmente. */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--sp-5);
+}
+
+.campo-grid {
+    min-width: 0;
+}
+
+.campo-grid.campo-largo {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.nota {
+    font-size: 0.85rem;
+    color: var(--cinza-600);
+    margin-bottom: var(--sp-3);
+}
+
+.acoes-form {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.form-busca {
+    display: flex;
+    gap: var(--sp-4);
+    align-items: flex-end;
+    flex-wrap: wrap;
+    background-color: var(--branco);
+    padding: var(--sp-4) var(--sp-5);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--cinza-200);
+    margin-bottom: var(--sp-5);
+}
+
+.form-busca .campo {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-busca label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--cinza-600);
+    margin-bottom: 6px;
+}
+
+.form-busca input,
+.form-busca select {
+    height: 40px;
+    padding: 0 var(--sp-3);
+    border: 1.5px solid var(--cinza-borda);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-family: inherit;
+    transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+
+.form-busca input:focus,
+.form-busca select:focus {
+    outline: none;
+    border-color: var(--laranja);
+    box-shadow: 0 0 0 3px var(--laranja-claro);
+}
+
+@media (max-width: 640px) {
+    .form-busca {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-busca .campo,
+    .form-busca button,
+    .form-busca a {
+        width: 100%;
+    }
+}
+
+/* ============================================================
+   Cards de detalhes
+   ============================================================ */
+.detalhes-card {
+    background-color: var(--branco);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--cinza-200);
+    padding: var(--sp-6);
+    max-width: 760px;
+    transition: box-shadow var(--transicao-media);
+}
+
+.detalhes-card:focus-within,
+.detalhes-card:hover {
+    box-shadow: var(--shadow-cartao-hover);
+}
+
+.detalhes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-5);
+    margin-top: var(--sp-5);
+}
+
+.campo-label {
+    font-size: 0.75rem;
+    color: var(--cinza-500);
+    margin-bottom: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+}
+
+.campo-valor {
+    font-size: 0.95rem;
+    color: var(--preto);
+}
+
+@media (max-width: 640px) {
+    .detalhes-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ============================================================
+   Dashboard: cards de indicadores
+   ============================================================ */
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--sp-4);
+}
+
+.stat-card {
+    position: relative;
+    background-color: var(--branco);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--cinza-200);
+    padding: var(--sp-5);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: box-shadow var(--transicao-media), transform var(--transicao-media);
+}
+
+.stat-card:hover {
+    box-shadow: var(--shadow-cartao-hover);
+    transform: translateY(-2px);
+}
+
+.stat-card:hover .stat-card-icone {
+    transform: scale(1.06);
+}
+
+.stat-card-icone {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    background-color: var(--laranja-claro);
+    color: var(--laranja);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--sp-3);
+    transition: transform var(--transicao-media);
+}
+
+.stat-card.stat-card-alerta .stat-card-icone {
+    background-color: var(--cor-erro-bg);
+    color: var(--cor-erro);
+}
+
+.stat-card.stat-card-aviso .stat-card-icone {
+    background-color: var(--cor-aviso-bg);
+    color: var(--cor-aviso);
+}
+
+.stat-card.stat-card-neutro .stat-card-icone {
+    background-color: var(--cinza-200);
+    color: var(--cinza-600);
+}
+
+.stat-valor {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--preto);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+.stat-rotulo {
+    font-size: 0.82rem;
+    color: var(--cinza-600);
+    margin-top: 2px;
+}
+
+.links-rapidos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+}
+
+.dashboard-lista-vazia {
+    background-color: var(--branco);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px dashed var(--cinza-300);
+    padding: var(--sp-5);
+    color: var(--cinza-600);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+/* ============================================================
+   Relatorios
+   ============================================================ */
+.relatorios-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--sp-4);
+}
+
+.relatorio-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    background-color: var(--branco);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--cinza-200);
+    padding: var(--sp-5);
+    text-decoration: none;
+    color: var(--preto);
+    transition: box-shadow var(--transicao), border-color var(--transicao), transform var(--transicao);
+}
+
+.relatorio-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--laranja);
+    transform: translateY(-2px);
+}
+
+.relatorio-card-icone {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background-color: var(--laranja-claro);
+    color: var(--laranja);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--sp-1);
+}
+
+.relatorio-card h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--preto);
+}
+
+.relatorio-card p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--cinza-600);
+}
+
+/* ============================================================
+   Alertas do sistema (pages/alertas) - severidade visual
+   ============================================================ */
+.alerta-secao {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin: var(--sp-8) 0 var(--sp-3);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.alerta-secao:first-of-type {
+    margin-top: 0;
+}
+
+.alerta-severidade {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.alerta-severidade.critico {
+    background-color: var(--cor-erro-bg);
+    color: var(--cor-erro);
+}
+
+.alerta-severidade.atencao {
+    background-color: var(--cor-aviso-bg);
+    color: var(--cor-aviso);
+}
+
+.alerta-severidade.informativo {
+    background-color: var(--cinza-200);
+    color: var(--cinza-600);
+}
+
+/* ============================================================
+   Utilitarios
+   ============================================================ */
+.icon {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.text-secundario {
+    color: var(--cinza-600);
+}
+
+.mt-0 { margin-top: 0; }
+
+/* ============================================================
+   Scroll-reveal
+   O estado "escondido" so existe quando o JS confirma que esta
+   rodando (classe js-ativo no <html>, definida no topo de
+   interacoes.js antes do paint). Sem JS, [data-reveal] nunca
+   fica invisivel - degrade seguro.
+   ============================================================ */
+html.js-ativo [data-reveal] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity var(--duracao-lenta) var(--easing-saida),
+                transform var(--duracao-lenta) var(--easing-saida);
+}
+
+html.js-ativo [data-reveal].reveal-ativo {
+    opacity: 1;
+    transform: none;
+}
+
+/* ============================================================
+   Home: Hero / saudacao
+   ============================================================ */
+.dashboard-hero {
+    margin-bottom: var(--sp-8);
+}
+
+.dashboard-hero h1 {
+    font-size: var(--texto-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+    color: var(--preto);
+}
+
+.dashboard-hero-sub {
+    font-size: var(--texto-subtitulo);
+    color: var(--cinza-600);
+    margin: 0;
+    max-width: 560px;
+}
+
+/* ============================================================
+   Home: tendencia nos cards de indicador
+   ============================================================ */
+.stat-tendencia {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--sp-2);
+    font-size: var(--texto-legenda);
+    font-weight: 700;
+}
+
+.stat-tendencia .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.stat-tendencia.positiva {
+    color: var(--cor-sucesso);
+}
+
+.stat-tendencia.negativa {
+    color: var(--cor-erro);
+}
+
+/* ============================================================
+   Home: "Conheca o EvoFit" - ecossistema de modulos
+   ============================================================ */
+.dashboard-ecossistema {
+    margin: var(--sp-10) 0;
+}
+
+.dashboard-ecossistema > h2 {
+    font-size: var(--texto-titulo);
+    margin: 0 0 6px;
+}
+
+.ecossistema-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--sp-4);
+    margin-top: var(--sp-6);
+}
+
+.ecossistema-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    background-color: var(--superficie-cartao);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--cinza-200);
+    padding: var(--sp-5);
+    text-decoration: none;
+    color: var(--preto);
+    transition: box-shadow var(--transicao-media), border-color var(--transicao-media), transform var(--transicao-media);
+}
+
+.ecossistema-item:hover {
+    box-shadow: var(--shadow-cartao-hover);
+    border-color: var(--laranja);
+    transform: translateY(-2px);
+}
+
+.ecossistema-item-grande {
+    grid-column: span 2;
+    padding: var(--sp-6);
+    justify-content: center;
+}
+
+.ecossistema-item-icone {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    background-color: var(--laranja-claro);
+    color: var(--laranja);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ecossistema-item-grande .ecossistema-item-icone {
+    width: 46px;
+    height: 46px;
+}
+
+.ecossistema-item h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.ecossistema-item-grande h3 {
+    font-size: var(--texto-subtitulo);
+}
+
+.ecossistema-item p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--cinza-600);
+}
+
+@media (max-width: 960px) {
+    .ecossistema-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ecossistema-item-grande {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 640px) {
+    .ecossistema-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ecossistema-item-grande {
+        grid-column: span 1;
+        padding: var(--sp-5);
+    }
+}
+
+/* ============================================================
+   Home: "Como o EvoFit funciona" - fluxo de dados
+   ============================================================ */
+.dashboard-fluxo {
+    margin: var(--sp-10) 0;
+}
+
+.dashboard-fluxo > h2 {
+    font-size: var(--texto-titulo);
+    margin: 0 0 var(--sp-6);
+}
+
+.fluxo-linha {
+    display: flex;
+    align-items: center;
+    background-color: var(--superficie-cartao);
+    border: 1px solid var(--cinza-200);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--sp-5) var(--sp-6);
+    margin-bottom: var(--sp-4);
+}
+
+.fluxo-no {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    color: var(--cinza-700);
+    flex-shrink: 0;
+}
+
+.fluxo-no .icon {
+    width: 20px;
+    height: 20px;
+    color: var(--laranja);
+}
+
+.fluxo-no span {
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fluxo-conector {
+    position: relative;
+    flex: 1;
+    height: 2px;
+    background-color: var(--cinza-200);
+    margin: 0 var(--sp-3);
+    min-width: 24px;
+}
+
+.fluxo-conector::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--laranja);
+    transform: translate(-50%, -50%);
+}
+
+html.js-ativo .fluxo-linha.fluxo-ativa .fluxo-conector::after {
+    animation: fluxo-avanco 1.1s var(--easing-saida) forwards;
+}
+
+@keyframes fluxo-avanco {
+    from {
+        left: 0;
+    }
+    to {
+        left: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .fluxo-linha {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--sp-3);
+    }
+
+    .fluxo-conector {
+        width: 2px;
+        height: 24px;
+        margin: 0 auto;
+    }
+
+    .fluxo-conector::after {
+        top: 0;
+        left: 50%;
+    }
+
+    html.js-ativo .fluxo-linha.fluxo-ativa .fluxo-conector::after {
+        animation-name: fluxo-avanco-vertical;
+    }
+
+    @keyframes fluxo-avanco-vertical {
+        from {
+            top: 0;
+        }
+        to {
+            top: 100%;
+        }
+    }
+}
+
+/* ============================================================
+   Estado vazio (icone + explicacao + acao)
+   ============================================================ */
+.estado-vazio {
+    background-color: var(--superficie-cartao);
+    border-radius: var(--radius-lg);
+    border: 1px dashed var(--cinza-300);
+    padding: var(--sp-8) var(--sp-5);
+    text-align: center;
+    color: var(--cinza-600);
+}
+
+.estado-vazio-icone {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto var(--sp-3);
+    border-radius: 50%;
+    background-color: var(--cinza-100);
+    color: var(--cinza-400);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.estado-vazio h3 {
+    margin: 0 0 4px;
+    color: var(--preto);
+    font-size: var(--texto-subtitulo);
+}
+
+.estado-vazio p {
+    margin: 0 0 var(--sp-4);
+    font-size: var(--texto-corpo);
+}
+
+/* ============================================================
+   Modal de confirmacao (<dialog> nativo)
+   ============================================================ */
+.modal-confirmacao {
+    border: none;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    padding: var(--sp-6);
+    max-width: 380px;
+    width: calc(100% - var(--sp-6));
+}
+
+.modal-confirmacao::backdrop {
+    background-color: rgba(10, 10, 10, 0.5);
+}
+
+.modal-confirmacao h3 {
+    margin: 0 0 var(--sp-2);
+    font-size: var(--texto-subtitulo);
+}
+
+.modal-confirmacao p {
+    margin: 0 0 var(--sp-5);
+    color: var(--cinza-600);
+    font-size: 0.9rem;
+}
+
+.modal-confirmacao-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-3);
+}
+
+/* ============================================================
+   Barra de progresso de navegacao (opcional, decorativa)
+   ============================================================ */
+#progresso-navegacao {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 0;
+    background: var(--gradiente-marca);
+    z-index: 100;
+    transition: width 0.3s var(--easing-padrao), opacity 0.2s ease;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#progresso-navegacao.ativo {
+    opacity: 1;
+}
+
+/* ============================================================
+   Acessibilidade: respeita prefers-reduced-motion em tudo acima
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    html.js-ativo [data-reveal] {
+        transition: none;
+    }
+
+    .fluxo-conector::after,
+    html.js-ativo .fluxo-linha.fluxo-ativa .fluxo-conector::after {
+        animation: none !important;
+    }
+
+    .btn-primario,
+    .btn-secundario,
+    .btn-outline-laranja,
+    .btn-logout,
+    .btn-perigo,
+    .stat-card,
+    .ecossistema-item,
+    .sidebar-link {
+        transition: none !important;
+        transform: none !important;
+    }
+
+    #progresso-navegacao {
+        transition: none;
+    }
+}
