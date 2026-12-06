@@ -8,12 +8,14 @@ require_once __DIR__ . '/../../includes/avaliacoes.php';
 // apenas consulta).
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $alunoId = isset($_GET['aluno_id']) ? (int) $_GET['aluno_id']
     : (isset($_POST['aluno_id']) ? (int) $_POST['aluno_id'] : 0);
 
 try {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -38,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = criarAvaliacao($alunoId, (int) $usuarioLogado['id'], $valores, $_POST['medidas'] ?? []);
+        $resultado = criarAvaliacao($alunoId, $academiaId, (int) $usuarioLogado['id'], $valores, $_POST['medidas'] ?? []);
     } catch (Throwable $e) {
         error_log('Erro ao criar avaliação: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar a avaliação. Tente novamente mais tarde.']];
@@ -70,6 +72,7 @@ iniciarLayout('Nova avaliação', $usuarioLogado, 'avaliacoes');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/avaliacoes/nova.php?aluno_id=<?= (int) $alunoId ?>" class="form-cadastro largo form-grid" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="aluno_id" value="<?= (int) $alunoId ?>">
 
         <div class="campo-grid">

@@ -1,9 +1,11 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/csrf.php';
+require_once __DIR__ . '/limite_tentativas.php';
 
 // Modulo de autenticacao: sessao, login, logout e controle de acesso.
-// Regras principais: senha nunca em texto puro,
+// Regras: senha nunca em texto puro,
 // area interna inacessivel sem sessao valida, permissao verificada no
 // backend (nao apenas escondendo elementos na interface).
 
@@ -106,6 +108,10 @@ function exigirLogin(): void
         header('Location: ' . CAMINHO_LOGIN . '?sessao=encerrada');
         exit;
     }
+
+    // Toda pagina interna chama exigirLogin()/exigirPerfil() antes de
+    // processar dados: um POST sem token CSRF valido para aqui (HTTP 403).
+    validarCsrf();
 }
 
 // Academia do usuario logado. Todo filtro por academia usa este valor,
@@ -132,12 +138,25 @@ function exigirPerfil(array $perfisPermitidos): void
 
 // Retorna ['sucesso' => bool, 'mensagem' => string] sem nunca revelar
 // se o erro foi o e-mail ou a senha (evita enumeracao de contas).
+// Aplica o limite de tentativas (includes/limite_tentativas.php): durante
+// o bloqueio a senha nem e verificada, e a mensagem e sempre a mesma.
 function autenticar(string $email, string $senha): array
 {
     $email = trim($email);
 
     if ($email === '' || $senha === '') {
         return ['sucesso' => false, 'mensagem' => 'Informe e-mail e senha.'];
+    }
+
+    $ip = ipCliente();
+
+    try {
+        if (tentativasBloqueadas('login', $email, $ip)) {
+            return ['sucesso' => false, 'mensagem' => MENSAGEM_MUITAS_TENTATIVAS];
+        }
+    } catch (PDOException $e) {
+        error_log('Erro ao verificar tentativas de login: ' . $e->getMessage());
+        return ['sucesso' => false, 'mensagem' => 'Erro ao acessar o sistema. Tente novamente mais tarde.'];
     }
 
     try {
@@ -157,16 +176,27 @@ function autenticar(string $email, string $senha): array
         return ['sucesso' => false, 'mensagem' => 'Erro ao acessar o sistema. Tente novamente mais tarde.'];
     }
 
+    $falha = null;
     if (!$usuario || !password_verify($senha, $usuario['senha_hash'])) {
-        return ['sucesso' => false, 'mensagem' => 'E-mail ou senha inválidos.'];
+        $falha = 'E-mail ou senha inválidos.';
+    } elseif ($usuario['status'] !== 'ativo') {
+        $falha = 'Usuário inativo. Contate o administrador.';
+    } elseif ($usuario['academia_status'] !== 'ativa') {
+        $falha = 'O acesso desta academia está suspenso. Contate o responsável pela academia.';
     }
 
-    if ($usuario['status'] !== 'ativo') {
-        return ['sucesso' => false, 'mensagem' => 'Usuário inativo. Contate o administrador.'];
+    try {
+        registrarTentativa('login', $email, $ip, $falha === null);
+        if ($falha === null) {
+            limparFalhasDoEmail('login', $email);
+        }
+    } catch (PDOException $e) {
+        // Falha ao registrar a tentativa nao muda o resultado do login.
+        error_log('Erro ao registrar tentativa de login: ' . $e->getMessage());
     }
 
-    if ($usuario['academia_status'] !== 'ativa') {
-        return ['sucesso' => false, 'mensagem' => 'O acesso desta academia está suspenso. Contate o responsável pela academia.'];
+    if ($falha !== null) {
+        return ['sucesso' => false, 'mensagem' => $falha];
     }
 
     iniciarSessaoUsuario($usuario);
@@ -196,6 +226,8 @@ function iniciarSessaoUsuario(array $usuario): void
     $_SESSION['usuario_perfil'] = $usuario['perfil'];
     $_SESSION['academia_id'] = (int) $usuario['academia_id'];
     $_SESSION['academia_nome'] = $usuario['academia_nome'];
+
+    regenerarTokenCsrf();
 }
 
 function encerrarSessao(): void

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/exercicios.php';
+require_once __DIR__ . '/alunos.php'; // buscarAlunoPorId()
 
 // Modulo de treinos.
 // Controle de acesso e feito nas paginas via exigirLogin()/exigirPerfil()
@@ -18,7 +19,11 @@ require_once __DIR__ . '/exercicios.php';
 // (auto-increment, sempre monotonico) em vez de data_criacao, pois
 // data_criacao tem precisao de segundos e dois treinos podem ser criados
 // dentro do mesmo segundo.
-function listarTreinosDoAluno(int $alunoId): array
+//
+// Multi-academia: treinos e treino_exercicios herdam a academia pelo
+// aluno (treinos -> alunos.academia_id). O exercicio usado no treino
+// precisa ser do catalogo da mesma academia.
+function listarTreinosDoAluno(int $alunoId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -28,33 +33,35 @@ function listarTreinosDoAluno(int $alunoId): array
                  WHERE t2.aluno_id = t.aluno_id AND t2.id > t.id
                  ORDER BY t2.id ASC LIMIT 1) AS data_encerramento
          FROM treinos t
+         JOIN alunos a ON a.id = t.aluno_id
          JOIN usuarios u ON u.id = t.instrutor_id
-         WHERE t.aluno_id = ?
+         WHERE t.aluno_id = ? AND a.academia_id = ?
          ORDER BY t.id DESC'
     );
-    $stmt->execute([$alunoId]);
+    $stmt->execute([$alunoId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
-function buscarTreinoAtivoDoAluno(int $alunoId): ?array
+function buscarTreinoAtivoDoAluno(int $alunoId, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'SELECT t.id, t.aluno_id, t.instrutor_id, t.nome, t.objetivo, t.status, t.observacoes, t.data_criacao,
                 u.nome AS instrutor_nome
          FROM treinos t
+         JOIN alunos a ON a.id = t.aluno_id
          JOIN usuarios u ON u.id = t.instrutor_id
-         WHERE t.aluno_id = ? AND t.status = "ativo"
+         WHERE t.aluno_id = ? AND a.academia_id = ? AND t.status = "ativo"
          LIMIT 1'
     );
-    $stmt->execute([$alunoId]);
+    $stmt->execute([$alunoId, $academiaId]);
     $treino = $stmt->fetch();
 
     return $treino ?: null;
 }
 
-function buscarTreinoPorId(int $id): ?array
+function buscarTreinoPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -64,10 +71,10 @@ function buscarTreinoPorId(int $id): ?array
          FROM treinos t
          JOIN alunos a ON a.id = t.aluno_id
          JOIN usuarios u ON u.id = t.instrutor_id
-         WHERE t.id = ?
+         WHERE t.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $treino = $stmt->fetch();
 
     return $treino ?: null;
@@ -90,9 +97,14 @@ function validarDadosTreino(string $nome, string $objetivo): array
 
 // Encerra o treino ativo atual do aluno (se houver) e cria um novo treino
 // ativo em uma unica transacao - garante que nunca existam dois treinos
-// ativos simultaneos para o mesmo aluno.
-function criarTreino(int $alunoId, int $instrutorId, array $dados): array
+// ativos simultaneos para o mesmo aluno. O aluno precisa ser da academia
+// informada; o instrutor e sempre o usuario logado (passado pela pagina).
+function criarTreino(int $alunoId, int $academiaId, int $instrutorId, array $dados): array
 {
+    if (!buscarAlunoPorId($alunoId, $academiaId)) {
+        return ['sucesso' => false, 'erros' => ['Aluno não encontrado.']];
+    }
+
     $nome = trim($dados['nome'] ?? '');
     $objetivo = trim($dados['objetivo'] ?? '');
     $observacoes = trim($dados['observacoes'] ?? '');
@@ -132,9 +144,9 @@ function criarTreino(int $alunoId, int $instrutorId, array $dados): array
 // Edita apenas nome/objetivo/observacoes. Nao altera status nem
 // instrutor_id (preserva quem efetivamente criou aquela versao do
 // treino, mesmo que outro instrutor corrija um dado depois).
-function atualizarTreino(int $id, array $dados): array
+function atualizarTreino(int $id, int $academiaId, array $dados): array
 {
-    $treinoExistente = buscarTreinoPorId($id);
+    $treinoExistente = buscarTreinoPorId($id, $academiaId);
     if (!$treinoExistente) {
         return ['sucesso' => false, 'erros' => ['Treino não encontrado.']];
     }
@@ -167,7 +179,7 @@ function atualizarTreino(int $id, array $dados): array
 // do campo "observacoes" do treino para esse fim. A ordem cadastrada
 // (coluna `ordem`) e sempre preservada nas consultas abaixo.
 
-function listarExerciciosDoTreino(int $treinoId): array
+function listarExerciciosDoTreino(int $treinoId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -175,15 +187,17 @@ function listarExerciciosDoTreino(int $treinoId): array
                 e.nome AS exercicio_nome, e.grupo_muscular AS exercicio_grupo_muscular
          FROM treino_exercicios te
          JOIN exercicios e ON e.id = te.exercicio_id
-         WHERE te.treino_id = ?
+         JOIN treinos t ON t.id = te.treino_id
+         JOIN alunos a ON a.id = t.aluno_id
+         WHERE te.treino_id = ? AND a.academia_id = ?
          ORDER BY te.ordem ASC, te.id ASC'
     );
-    $stmt->execute([$treinoId]);
+    $stmt->execute([$treinoId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
-function buscarTreinoExercicioPorId(int $id): ?array
+function buscarTreinoExercicioPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -193,10 +207,11 @@ function buscarTreinoExercicioPorId(int $id): ?array
          FROM treino_exercicios te
          JOIN exercicios e ON e.id = te.exercicio_id
          JOIN treinos t ON t.id = te.treino_id
-         WHERE te.id = ?
+         JOIN alunos a ON a.id = t.aluno_id
+         WHERE te.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $registro = $stmt->fetch();
 
     return $registro ?: null;
@@ -238,9 +253,9 @@ function validarDadosTreinoExercicio(int $exercicioId, string $series, string $r
 
 // Adiciona um exercicio ao treino. Nao remove/substitui os demais
 // exercicios ja cadastrados (o treino pode ter varios).
-function adicionarExercicioAoTreino(int $treinoId, array $dados): array
+function adicionarExercicioAoTreino(int $treinoId, int $academiaId, array $dados): array
 {
-    if (!buscarTreinoPorId($treinoId)) {
+    if (!buscarTreinoPorId($treinoId, $academiaId)) {
         return ['sucesso' => false, 'erros' => ['Treino não encontrado.']];
     }
 
@@ -259,7 +274,7 @@ function adicionarExercicioAoTreino(int $treinoId, array $dados): array
 
     $pdo = getConexao();
 
-    if (!buscarExercicioPorId($exercicioId)) {
+    if (!buscarExercicioPorId($exercicioId, $academiaId)) {
         return ['sucesso' => false, 'erros' => ['Exercício não encontrado.']];
     }
 
@@ -283,9 +298,9 @@ function adicionarExercicioAoTreino(int $treinoId, array $dados): array
     return ['sucesso' => true, 'mensagem' => 'Exercício adicionado ao treino com sucesso.', 'id' => (int) $pdo->lastInsertId()];
 }
 
-function atualizarExercicioDoTreino(int $id, array $dados): array
+function atualizarExercicioDoTreino(int $id, int $academiaId, array $dados): array
 {
-    $registroExistente = buscarTreinoExercicioPorId($id);
+    $registroExistente = buscarTreinoExercicioPorId($id, $academiaId);
     if (!$registroExistente) {
         return ['sucesso' => false, 'erros' => ['Associação de exercício não encontrada.']];
     }
@@ -303,7 +318,7 @@ function atualizarExercicioDoTreino(int $id, array $dados): array
         return ['sucesso' => false, 'erros' => $erros];
     }
 
-    if (!buscarExercicioPorId($exercicioId)) {
+    if (!buscarExercicioPorId($exercicioId, $academiaId)) {
         return ['sucesso' => false, 'erros' => ['Exercício não encontrado.']];
     }
 
@@ -330,11 +345,10 @@ function atualizarExercicioDoTreino(int $id, array $dados): array
 }
 
 // Remove apenas a associacao (linha de treino_exercicios). O exercicio
-// permanece intacto no catalogo `exercicios`, preservando os
-// dados existentes.
-function removerExercicioDoTreino(int $id): array
+// permanece intacto no catalogo `exercicios`.
+function removerExercicioDoTreino(int $id, int $academiaId): array
 {
-    $registroExistente = buscarTreinoExercicioPorId($id);
+    $registroExistente = buscarTreinoExercicioPorId($id, $academiaId);
     if (!$registroExistente) {
         return ['sucesso' => false, 'mensagem' => 'Associação de exercício não encontrada.'];
     }

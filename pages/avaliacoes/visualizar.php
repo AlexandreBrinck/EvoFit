@@ -6,12 +6,14 @@ require_once __DIR__ . '/../../includes/avaliacoes.php';
 // Consulta de avaliações é liberada aos três perfis.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'instrutor'], true);
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $avaliacao = buscarAvaliacaoPorId($id);
+    $avaliacao = buscarAvaliacaoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar avaliação: ' . $e->getMessage());
     http_response_code(500);
@@ -24,7 +26,7 @@ if (!$avaliacao) {
 }
 
 try {
-    $medidas = listarMedidasDaAvaliacao($id);
+    $medidas = listarMedidasDaAvaliacao($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar medidas da avaliação: ' . $e->getMessage());
     $medidas = [];
@@ -34,7 +36,7 @@ iniciarLayout('Avaliação de ' . $avaliacao['aluno_nome'], $usuarioLogado, 'ava
 ?>
     <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $avaliacao['aluno_id'] ?>" class="link-acao">&larr; Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
-        <h2>Avaliação de <?= htmlspecialchars($avaliacao['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?></h2>
+        <h2>Avaliação de <?= htmlspecialchars(formatarData($avaliacao['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podeGerenciar): ?>
             <a href="/evfit/pages/avaliacoes/editar.php?id=<?= (int) $avaliacao['id'] ?>" class="btn-primario">Editar</a>
         <?php endif; ?>
@@ -56,7 +58,7 @@ iniciarLayout('Avaliação de ' . $avaliacao['aluno_nome'], $usuarioLogado, 'ava
             </div>
             <div>
                 <div class="campo-label">Data da avaliação</div>
-                <div class="campo-valor"><?= htmlspecialchars($avaliacao['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarData($avaliacao['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div>
                 <div class="campo-label">Peso</div>

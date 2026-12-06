@@ -10,11 +10,13 @@ require_once __DIR__ . '/../../includes/mensalidades.php';
 // nao possui nenhuma permissao financeira).
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $alunoId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -33,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dataInicio = trim($_POST['data_inicio'] ?? '');
 
     try {
-        $resultado = associarPlano($alunoId, $planoId, $dataInicio);
+        $resultado = associarPlano($alunoId, $academiaId, $planoId, $dataInicio);
     } catch (Throwable $e) {
         error_log('Erro ao associar plano: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao associar o plano. Tente novamente mais tarde.']];
@@ -49,10 +51,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 try {
-    $planoAtivo = buscarAlunoPlanoAtivo($alunoId);
-    $historico = listarPlanosDoAluno($alunoId);
-    $planosAtivos = array_filter(listarPlanos(), fn ($p) => $p['status'] === 'ativo');
-    $mensalidadesAluno = listarMensalidades($alunoId, null);
+    $planoAtivo = buscarAlunoPlanoAtivo($alunoId, $academiaId);
+    $historico = listarPlanosDoAluno($alunoId, $academiaId);
+    $planosAtivos = array_filter(listarPlanos($academiaId), fn ($p) => $p['status'] === 'ativo');
+    $mensalidadesAluno = listarMensalidades($academiaId, $alunoId, null);
 } catch (Throwable $e) {
     error_log('Erro ao carregar dados de plano do aluno: ' . $e->getMessage());
     $planoAtivo = null;
@@ -96,7 +98,7 @@ iniciarLayout('Plano de ' . $aluno['nome_completo'], $usuarioLogado, 'alunos', '
                 </div>
                 <div>
                     <div class="campo-label">Início</div>
-                    <div class="campo-valor"><?= htmlspecialchars($planoAtivo['data_inicio'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="campo-valor"><?= htmlspecialchars(formatarData($planoAtivo['data_inicio']), ENT_QUOTES, 'UTF-8') ?></div>
                 </div>
                 <div>
                     <div class="campo-label">Duração do ciclo</div>
@@ -114,6 +116,7 @@ iniciarLayout('Plano de ' . $aluno['nome_completo'], $usuarioLogado, 'alunos', '
     <div class="detalhes-card" style="margin-top:16px;">
         <h3 style="margin-top:0;"><?= $planoAtivo ? 'Trocar de plano' : 'Associar plano' ?></h3>
         <form method="POST" action="/evfit/pages/alunos/plano.php?id=<?= (int) $alunoId ?>" class="form-cadastro" novalidate>
+            <?= campoCsrf() ?>
             <label for="plano_id">Plano *</label>
             <select id="plano_id" name="plano_id" required>
                 <option value="">Selecione...</option>
@@ -151,8 +154,8 @@ iniciarLayout('Plano de ' . $aluno['nome_completo'], $usuarioLogado, 'alunos', '
             <?php foreach ($historico as $h): ?>
                 <tr>
                     <td><?= htmlspecialchars($h['plano_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($h['data_inicio'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= $h['data_fim'] ? htmlspecialchars($h['data_fim'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
+                    <td><?= htmlspecialchars(formatarData($h['data_inicio']), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= $h['data_fim'] ? htmlspecialchars(formatarData($h['data_fim']), ENT_QUOTES, 'UTF-8') : '-' ?></td>
                     <td>
                         <span class="badge <?= classeBadgeAlunoPlano($h['status']) ?>"><?= rotuloAlunoPlano($h['status']) ?></span>
                     </td>
@@ -179,8 +182,8 @@ iniciarLayout('Plano de ' . $aluno['nome_completo'], $usuarioLogado, 'alunos', '
             <tbody>
             <?php foreach ($mensalidadesAluno as $m): ?>
                 <tr>
-                    <td><?= htmlspecialchars(substr($m['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($m['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
                     <td>
                         <span class="badge <?= classeBadgeMensalidade($m['status']) ?>"><?= rotuloMensalidade($m['status']) ?></span>

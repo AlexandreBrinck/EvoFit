@@ -7,11 +7,13 @@ require_once __DIR__ . '/../../includes/avaliacoes.php';
 // apenas consulta).
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : (isset($_POST['id']) ? (int) $_POST['id'] : 0);
 
 try {
-    $avaliacao = buscarAvaliacaoPorId($id);
+    $avaliacao = buscarAvaliacaoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar avaliação: ' . $e->getMessage());
     http_response_code(500);
@@ -33,7 +35,7 @@ $valores = [
 ];
 
 try {
-    $medidasExistentes = mapaMedidasPorTipo($id);
+    $medidasExistentes = mapaMedidasPorTipo($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar medidas da avaliação: ' . $e->getMessage());
     $medidasExistentes = [];
@@ -53,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = atualizarAvaliacao($id, $valores, $_POST['medidas'] ?? []);
+        $resultado = atualizarAvaliacao($id, $academiaId, $valores, $_POST['medidas'] ?? []);
     } catch (Throwable $e) {
         error_log('Erro ao atualizar avaliação: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar a avaliação. Tente novamente mais tarde.']];
@@ -85,6 +87,7 @@ iniciarLayout('Editar avaliação', $usuarioLogado, 'avaliacoes');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/avaliacoes/editar.php?id=<?= (int) $id ?>" class="form-cadastro largo form-grid" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <div class="campo-grid">

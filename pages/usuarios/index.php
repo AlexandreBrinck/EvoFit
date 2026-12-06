@@ -62,12 +62,13 @@ iniciarLayout('Usuários', $usuarioLogado, 'usuarios', 'conteudo conteudo-larga'
                         <?= $u['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?>
                     </span>
                 </td>
-                <td><?= $u['ultimo_login'] ? htmlspecialchars($u['ultimo_login'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
+                <td><?= $u['ultimo_login'] ? htmlspecialchars(formatarDataHora($u['ultimo_login']), ENT_QUOTES, 'UTF-8') : '-' ?></td>
                 <td class="acoes">
                     <a href="/evfit/pages/usuarios/editar.php?id=<?= (int) $u['id'] ?>" class="link-acao">Editar</a>
                     <?php if ((int) $u['id'] !== (int) $usuarioLogado['id']): ?>
                         <form method="POST" action="/evfit/pages/usuarios/status.php" class="form-inline"
                               data-confirmar data-mensagem="<?= htmlspecialchars(($u['status'] === 'ativo' ? 'Inativar' : 'Ativar') . ' este usuário?', ENT_QUOTES, 'UTF-8') ?>">
+                            <?= campoCsrf() ?>
                             <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
                             <button type="submit" class="link-acao link-acao-botao">
                                 <?= $u['status'] === 'ativo' ? 'Inativar' : 'Ativar' ?>

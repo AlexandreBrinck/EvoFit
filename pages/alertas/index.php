@@ -11,6 +11,8 @@ require_once __DIR__ . '/../../includes/alertas.php';
 // exigirLogin()). Nenhuma estrutura de permissao nova foi criada.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeVerFinanceiro = in_array($usuarioLogado['perfil'], ['admin', 'recepcionista'], true);
 
@@ -22,11 +24,11 @@ $erroCarregamento = null;
 
 try {
     if ($podeVerFinanceiro) {
-        $vencidas = buscarMensalidadesVencidas();
-        $proximas = buscarMensalidadesProximasVencimento();
-        $planosSemMensalidade = buscarPlanosAtivosSemMensalidadeNoMes();
+        $vencidas = buscarMensalidadesVencidas($academiaId);
+        $proximas = buscarMensalidadesProximasVencimento($academiaId);
+        $planosSemMensalidade = buscarPlanosAtivosSemMensalidadeNoMes($academiaId);
     }
-    $treinosSemExercicios = buscarTreinosAtivosSemExercicios();
+    $treinosSemExercicios = buscarTreinosAtivosSemExercicios($academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar alertas: ' . $e->getMessage());
     $erroCarregamento = 'Não foi possível carregar os alertas. Tente novamente mais tarde.';
@@ -70,9 +72,9 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                     <?php foreach ($vencidas as $m): ?>
                         <tr>
                             <td><?= htmlspecialchars($m['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                            <td><?= htmlspecialchars(substr($m['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
-                            <td><?= htmlspecialchars($m['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><span class="badge badge-inativo">Vencida</span></td>
                             <td class="acoes">
                                 <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $m['id'] ?>" class="link-acao">Ver</a>
@@ -104,9 +106,9 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                     <?php foreach ($proximas as $m): ?>
                         <tr>
                             <td><?= htmlspecialchars($m['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                            <td><?= htmlspecialchars(substr($m['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
-                            <td><?= htmlspecialchars($m['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><span class="badge badge-pendente">
                                 <?= (int) $m['dias_restantes'] === 0 ? 'Vence hoje' : 'Vence em ' . (int) $m['dias_restantes'] . ' dia(s)' ?>
                             </span></td>
@@ -139,7 +141,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                         <tr>
                             <td><?= htmlspecialchars($pl['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars($pl['plano_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                            <td><?= htmlspecialchars($pl['data_inicio'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarData($pl['data_inicio']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="acoes">
                                 <a href="/evfit/pages/mensalidades/nova.php?aluno_plano_id=<?= (int) $pl['aluno_plano_id'] ?>" class="link-acao">Gerar mensalidade</a>
                             </td>
@@ -172,7 +174,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                         <td><?= htmlspecialchars($t['nome'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($t['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($t['instrutor_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($t['data_criacao'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(formatarDataHora($t['data_criacao']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="acoes">
                             <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Ver</a>
                         </td>

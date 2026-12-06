@@ -86,6 +86,7 @@ iniciarLayout('Editar usuário', $usuarioLogado, 'usuarios');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/usuarios/editar.php?id=<?= (int) $id ?>" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <label for="nome">Nome completo</label>

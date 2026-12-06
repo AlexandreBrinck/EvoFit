@@ -8,9 +8,13 @@ require_once __DIR__ . '/planos.php'; // reutiliza parseValorMonetario()
 // Controle de acesso: admin e recepcionista (instrutor nao
 // possui nenhuma permissao financeira).
 //
-// Geracao automatica recorrente e cancelamento de mensalidade ainda
-// nao estao implementados - aqui a mensalidade e
+// Geracao automatica recorrente e cancelamento de mensalidade ficam
+// para a proxima etapa (junto com pagamentos) - aqui a mensalidade e
 // criada manualmente para um aluno_plano ja associado.
+//
+// Multi-academia: mensalidades herdam a academia pelo aluno
+// (mensalidades -> aluno_planos -> alunos.academia_id). Consultas e
+// gravacoes recebem a academia atual e fazem esse JOIN.
 
 // Marca como vencida qualquer mensalidade pendente cujo vencimento ja
 // passou. Mantem o campo `status` coerente com a data atual sem exigir
@@ -22,6 +26,9 @@ require_once __DIR__ . '/planos.php'; // reutiliza parseValorMonetario()
 // recalculo automatico por data - senao um pagamento parcial registrado
 // numa mensalidade vencida seria imediatamente revertido para "Vencida"
 // na proxima consulta (module de pagamentos - registrarPagamento()).
+//
+// Atua no banco inteiro de proposito: a regra e a mesma para todas as
+// academias e e uma unica UPDATE, sem expor dados de ninguem.
 function atualizarMensalidadesVencidas(): void
 {
     $pdo = getConexao();
@@ -35,7 +42,7 @@ function atualizarMensalidadesVencidas(): void
     $stmt->execute();
 }
 
-function listarMensalidades(?int $alunoId, ?string $status): array
+function listarMensalidades(int $academiaId, ?int $alunoId, ?string $status): array
 {
     atualizarMensalidadesVencidas();
 
@@ -45,8 +52,8 @@ function listarMensalidades(?int $alunoId, ?string $status): array
             JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
             JOIN alunos a ON a.id = ap.aluno_id
             JOIN planos p ON p.id = ap.plano_id
-            WHERE 1 = 1';
-    $params = [];
+            WHERE a.academia_id = ?';
+    $params = [$academiaId];
 
     if ($alunoId !== null) {
         $sql .= ' AND a.id = ?';
@@ -67,7 +74,7 @@ function listarMensalidades(?int $alunoId, ?string $status): array
     return $stmt->fetchAll();
 }
 
-function buscarMensalidadePorId(int $id): ?array
+function buscarMensalidadePorId(int $id, int $academiaId): ?array
 {
     atualizarMensalidadesVencidas();
 
@@ -78,10 +85,10 @@ function buscarMensalidadePorId(int $id): ?array
          JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
          JOIN alunos a ON a.id = ap.aluno_id
          JOIN planos p ON p.id = ap.plano_id
-         WHERE m.id = ?
+         WHERE m.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $mensalidade = $stmt->fetch();
 
     return $mensalidade ?: null;
@@ -108,9 +115,9 @@ function validarDadosMensalidade(?float $valor, string $competencia, string $dat
     return $erros;
 }
 
-function criarMensalidade(int $alunoPlanoId, array $dados): array
+function criarMensalidade(int $alunoPlanoId, int $academiaId, array $dados): array
 {
-    $alunoPlano = buscarAlunoPlanoPorId($alunoPlanoId);
+    $alunoPlano = buscarAlunoPlanoPorId($alunoPlanoId, $academiaId);
     if (!$alunoPlano) {
         return ['sucesso' => false, 'erros' => ['Associação aluno/plano não encontrada.']];
     }

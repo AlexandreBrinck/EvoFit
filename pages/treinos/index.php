@@ -9,12 +9,14 @@ require_once __DIR__ . '/../../includes/treinos.php';
 // apenas consulta).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'instrutor'], true);
 $alunoId = isset($_GET['aluno_id']) ? (int) $_GET['aluno_id'] : 0;
 
 try {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -27,8 +29,8 @@ if (!$aluno) {
 }
 
 try {
-    $treinoAtivo = buscarTreinoAtivoDoAluno($alunoId);
-    $historico = listarTreinosDoAluno($alunoId);
+    $treinoAtivo = buscarTreinoAtivoDoAluno($alunoId, $academiaId);
+    $historico = listarTreinosDoAluno($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar treinos do aluno: ' . $e->getMessage());
     $treinoAtivo = null;
@@ -73,7 +75,7 @@ iniciarLayout('Treinos de ' . $aluno['nome_completo'], $usuarioLogado, 'treinos'
                 </div>
                 <div>
                     <div class="campo-label">Criado em</div>
-                    <div class="campo-valor"><?= htmlspecialchars($treinoAtivo['data_criacao'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="campo-valor"><?= htmlspecialchars(formatarDataHora($treinoAtivo['data_criacao']), ENT_QUOTES, 'UTF-8') ?></div>
                 </div>
             </div>
             <div class="acoes-form" style="margin-top:16px;">
@@ -106,8 +108,8 @@ iniciarLayout('Treinos de ' . $aluno['nome_completo'], $usuarioLogado, 'treinos'
                 <tr>
                     <td><?= htmlspecialchars($t['nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($t['instrutor_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($t['data_criacao'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= $t['data_encerramento'] ? htmlspecialchars($t['data_encerramento'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
+                    <td><?= htmlspecialchars(formatarDataHora($t['data_criacao']), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= $t['data_encerramento'] ? htmlspecialchars(formatarDataHora($t['data_encerramento']), ENT_QUOTES, 'UTF-8') : '-' ?></td>
                     <td>
                         <span class="badge <?= classeBadgeTreino($t['status']) ?>"><?= rotuloTreino($t['status']) ?></span>
                     </td>

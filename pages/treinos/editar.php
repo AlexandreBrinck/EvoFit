@@ -7,11 +7,13 @@ require_once __DIR__ . '/../../includes/treinos.php';
 // apenas consulta).
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : (isset($_POST['id']) ? (int) $_POST['id'] : 0);
 
 try {
-    $treino = buscarTreinoPorId($id);
+    $treino = buscarTreinoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar treino: ' . $e->getMessage());
     http_response_code(500);
@@ -36,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = atualizarTreino($id, $valores);
+        $resultado = atualizarTreino($id, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao atualizar treino: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o treino. Tente novamente mais tarde.']];
@@ -52,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 try {
-    $exerciciosDoTreino = listarExerciciosDoTreino($id);
+    $exerciciosDoTreino = listarExerciciosDoTreino($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao listar exercicios do treino: ' . $e->getMessage());
     $exerciciosDoTreino = [];
@@ -91,6 +93,7 @@ iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-lar
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/treinos/editar.php?id=<?= (int) $id ?>" class="form-cadastro largo" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <label for="nome">Nome do treino *</label>
@@ -147,6 +150,7 @@ iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-lar
                             <a href="/evfit/pages/treinos/exercicio_editar.php?id=<?= (int) $te['id'] ?>" class="link-acao">Editar</a>
                             <form method="POST" action="/evfit/pages/treinos/exercicio_remover.php" class="form-inline"
                                   data-confirmar data-mensagem="Remover este exercício do treino?">
+                                <?= campoCsrf() ?>
                                 <input type="hidden" name="id" value="<?= (int) $te['id'] ?>">
                                 <button type="submit" class="link-acao link-acao-botao">Remover</button>
                             </form>

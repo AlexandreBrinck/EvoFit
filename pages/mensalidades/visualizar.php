@@ -7,11 +7,13 @@ require_once __DIR__ . '/../../includes/pagamentos.php';
 // Financeiro e visivel apenas a admin/recepcionista.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $mensalidade = buscarMensalidadePorId($id);
+    $mensalidade = buscarMensalidadePorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar mensalidade: ' . $e->getMessage());
     http_response_code(500);
@@ -24,8 +26,8 @@ if (!$mensalidade) {
 }
 
 try {
-    $totalPago = totalPagoMensalidade($id);
-    $pagamentos = listarPagamentosPorMensalidade($id);
+    $totalPago = totalPagoMensalidade($id, $academiaId);
+    $pagamentos = listarPagamentosPorMensalidade($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar pagamentos da mensalidade: ' . $e->getMessage());
     $totalPago = 0.0;
@@ -41,7 +43,7 @@ iniciarLayout('Mensalidade', $usuarioLogado, 'mensalidades');
 ?>
     <a href="/evfit/pages/mensalidades/index.php" class="link-acao">&larr; Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
-        <h2>Mensalidade - <?= htmlspecialchars(substr($mensalidade['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></h2>
+        <h2>Mensalidade - <?= htmlspecialchars(formatarCompetencia($mensalidade['competencia']), ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($valorRestante > 0): ?>
             <a href="/evfit/pages/pagamentos/novo.php?mensalidade_id=<?= (int) $mensalidade['id'] ?>" class="btn-primario">Registrar pagamento</a>
         <?php endif; ?>
@@ -73,15 +75,15 @@ iniciarLayout('Mensalidade', $usuarioLogado, 'mensalidades');
             </div>
             <div>
                 <div class="campo-label">Vencimento</div>
-                <div class="campo-valor"><?= htmlspecialchars($mensalidade['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarData($mensalidade['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div>
                 <div class="campo-label">Competência</div>
-                <div class="campo-valor"><?= htmlspecialchars(substr($mensalidade['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarCompetencia($mensalidade['competencia']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div>
                 <div class="campo-label">Gerada em</div>
-                <div class="campo-valor"><?= htmlspecialchars($mensalidade['data_criacao'], ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarDataHora($mensalidade['data_criacao']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div>
                 <div class="campo-label">Valor pago</div>
@@ -109,7 +111,7 @@ iniciarLayout('Mensalidade', $usuarioLogado, 'mensalidades');
             <tbody>
             <?php foreach ($pagamentos as $pg): ?>
                 <tr>
-                    <td><?= htmlspecialchars($pg['data_pagamento'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($pg['data_pagamento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($pg['forma_pagamento'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $pg['valor_pago'], 2, ',', '.') ?></td>
                     <td><?= htmlspecialchars($pg['registrado_por_nome'], ENT_QUOTES, 'UTF-8') ?></td>

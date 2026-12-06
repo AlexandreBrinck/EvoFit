@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../includes/alunos.php';
 // Apenas admin e recepcionista editam alunos.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : (isset($_POST['id']) ? (int) $_POST['id'] : 0);
 
 try {
-    $aluno = buscarAlunoPorId($id);
+    $aluno = buscarAlunoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -38,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = atualizarAluno($id, $valores);
+        $resultado = atualizarAluno($id, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao atualizar aluno: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o aluno. Tente novamente mais tarde.']];
@@ -69,6 +71,7 @@ iniciarLayout('Editar aluno', $usuarioLogado, 'alunos');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/alunos/editar.php?id=<?= (int) $id ?>" class="form-cadastro largo form-grid" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <div class="campo-grid campo-largo">

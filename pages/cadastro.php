@@ -5,6 +5,8 @@ require_once __DIR__ . '/../includes/academias.php';
 
 // Pagina publica: cadastro de uma nova academia junto com o seu primeiro
 // administrador. Apos o cadastro, o administrador ja entra logado.
+// Protegida por CSRF e pelo limite de tentativas (includes/limite_tentativas.php):
+// falhas por e-mail e por IP e um teto de academias criadas por IP por hora.
 
 iniciarSessao();
 
@@ -21,6 +23,8 @@ $admin = array_fill_keys($camposAdmin, '');
 $erros = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    validarCsrf();
+
     foreach ($camposAcademia as $campo) {
         $academia[$campo] = (string) ($_POST['academia_' . $campo] ?? '');
     }
@@ -33,11 +37,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'confirmar_senha' => (string) ($_POST['admin_confirmar_senha'] ?? ''),
     ];
 
+    $ip = ipCliente();
+
     try {
-        $resultado = criarAcademiaComAdministrador($academia, $dadosAdmin);
+        if (tentativasBloqueadas('cadastro', $admin['email'], $ip)) {
+            $resultado = ['sucesso' => false, 'erros' => [MENSAGEM_MUITAS_TENTATIVAS], 'bloqueado' => true];
+        } else {
+            $resultado = criarAcademiaComAdministrador($academia, $dadosAdmin);
+        }
     } catch (Throwable $e) {
         error_log('Erro ao cadastrar academia: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Não foi possível concluir o cadastro. Tente novamente mais tarde.']];
+    }
+
+    // Tentativas recusadas pelo proprio bloqueio nao sao registradas.
+    if (empty($resultado['bloqueado'])) {
+        try {
+            registrarTentativa('cadastro', $admin['email'], $ip, $resultado['sucesso']);
+        } catch (Throwable $e) {
+            error_log('Erro ao registrar tentativa de cadastro: ' . $e->getMessage());
+        }
     }
 
     if ($resultado['sucesso']) {
@@ -92,6 +111,7 @@ $versaoInteracoes = @filemtime(__DIR__ . '/../js/interacoes.js') ?: time();
                 <?php endif; ?>
 
                 <form method="POST" action="/evfit/pages/cadastro.php" novalidate>
+                    <?= campoCsrf() ?>
                     <h2 class="auth-secao">Dados da academia</h2>
                     <div class="auth-grade">
                         <div class="auth-campo-largo">

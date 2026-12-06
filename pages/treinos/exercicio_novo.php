@@ -7,12 +7,14 @@ require_once __DIR__ . '/../../includes/exercicios.php';
 // Apenas admin e instrutor gerenciam exercicios do treino.
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $treinoId = isset($_GET['treino_id']) ? (int) $_GET['treino_id']
     : (isset($_POST['treino_id']) ? (int) $_POST['treino_id'] : 0);
 
 try {
-    $treino = buscarTreinoPorId($treinoId);
+    $treino = buscarTreinoPorId($treinoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar treino: ' . $e->getMessage());
     http_response_code(500);
@@ -25,7 +27,7 @@ if (!$treino) {
 }
 
 try {
-    $exerciciosDisponiveis = listarExercicios();
+    $exerciciosDisponiveis = listarExercicios($academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao listar exercicios: ' . $e->getMessage());
     $exerciciosDisponiveis = [];
@@ -48,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = adicionarExercicioAoTreino($treinoId, $valores);
+        $resultado = adicionarExercicioAoTreino($treinoId, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao adicionar exercicio ao treino: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao adicionar o exercício. Tente novamente mais tarde.']];
@@ -86,6 +88,7 @@ iniciarLayout('Adicionar exercício', $usuarioLogado, 'treinos');
         <?php endif; ?>
 
         <form method="POST" action="/evfit/pages/treinos/exercicio_novo.php?treino_id=<?= (int) $treinoId ?>" class="form-cadastro largo form-grid" novalidate>
+            <?= campoCsrf() ?>
             <input type="hidden" name="treino_id" value="<?= (int) $treinoId ?>">
 
             <div class="campo-grid campo-largo">

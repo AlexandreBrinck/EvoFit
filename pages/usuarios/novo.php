@@ -56,6 +56,7 @@ iniciarLayout('Novo usuário', $usuarioLogado, 'usuarios');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/usuarios/novo.php" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <label for="nome">Nome completo</label>
         <input type="text" id="nome" name="nome" required value="<?= htmlspecialchars($valores['nome'], ENT_QUOTES, 'UTF-8') ?>">
 

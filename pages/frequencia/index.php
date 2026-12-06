@@ -8,12 +8,14 @@ require_once __DIR__ . '/../../includes/frequencia.php';
 // Registro de entrada fica restrito a admin/recepcionista (nova.php).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeRegistrar = in_array($usuarioLogado['perfil'], ['admin', 'recepcionista'], true);
 $alunoId = isset($_GET['aluno_id']) ? (int) $_GET['aluno_id'] : 0;
 
 try {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -26,7 +28,7 @@ if (!$aluno) {
 }
 
 try {
-    $historico = listarFrequenciaDoAluno($alunoId);
+    $historico = listarFrequenciaDoAluno($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar frequência do aluno: ' . $e->getMessage());
     $historico = [];
@@ -74,7 +76,7 @@ iniciarLayout('Frequência de ' . $aluno['nome_completo'], $usuarioLogado, 'freq
             <?php foreach ($historico as $f): ?>
                 <?php [$dataParte, $horaParte] = explode(' ', $f['data_hora_entrada']); ?>
                 <tr>
-                    <td><?= htmlspecialchars($dataParte, ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($dataParte), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars(substr($horaParte, 0, 5), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($f['registrado_por_nome'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($f['observacoes'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>

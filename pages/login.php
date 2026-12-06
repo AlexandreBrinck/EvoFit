@@ -15,6 +15,8 @@ $aviso = isset($_GET['sessao']) && $_GET['sessao'] === 'encerrada'
     : null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    validarCsrf();
+
     $email = $_POST['email'] ?? '';
     $senha = $_POST['senha'] ?? '';
 
@@ -64,6 +66,7 @@ $versaoInteracoes = @filemtime(__DIR__ . '/../js/interacoes.js') ?: time();
                 <?php endif; ?>
 
                 <form method="POST" action="/evfit/pages/login.php" novalidate>
+                    <?= campoCsrf() ?>
                     <label for="email">E-mail</label>
                     <input type="email" id="email" name="email" required autofocus
                            value="<?= htmlspecialchars($_POST['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>">

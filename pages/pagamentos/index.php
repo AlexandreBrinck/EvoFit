@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../includes/pagamentos.php';
 // Financeiro e visivel apenas a admin/recepcionista.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $busca = trim($_GET['busca'] ?? '');
 
 try {
-    $pagamentos = listarPagamentos($busca !== '' ? $busca : null);
+    $pagamentos = listarPagamentos($academiaId, $busca !== '' ? $busca : null);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao listar pagamentos: ' . $e->getMessage());
@@ -68,10 +70,10 @@ iniciarLayout('Pagamentos', $usuarioLogado, 'pagamentos', 'conteudo conteudo-lar
             <?php foreach ($pagamentos as $p): ?>
                 <tr>
                     <td><?= htmlspecialchars($p['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars(substr($p['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarCompetencia($p['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $p['mensalidade_valor'], 2, ',', '.') ?></td>
                     <td>R$ <?= number_format((float) $p['valor_pago'], 2, ',', '.') ?></td>
-                    <td><?= htmlspecialchars($p['data_pagamento'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($p['data_pagamento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($p['forma_pagamento'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($p['registrado_por_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="acoes">

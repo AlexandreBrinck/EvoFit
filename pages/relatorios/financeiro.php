@@ -8,6 +8,8 @@ require_once __DIR__ . '/../../includes/relatorios.php';
 // instrutor nao possui nenhuma permissao financeira).
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $dataInicio = trim($_GET['data_inicio'] ?? '');
@@ -37,7 +39,7 @@ $resumo = [
 
 if (empty($erros)) {
     try {
-        $resumo = resumoFinanceiroPeriodo($dataInicio, $dataFim);
+        $resumo = resumoFinanceiroPeriodo($academiaId, $dataInicio, $dataFim);
         $erroCarregamento = null;
     } catch (Throwable $e) {
         error_log('Erro ao gerar relatorio financeiro: ' . $e->getMessage());
@@ -85,7 +87,7 @@ iniciarLayout('Relatório Financeiro', $usuarioLogado, 'relatorios', 'conteudo c
     </form>
 
     <?php if ($periodoPadrao): ?>
-        <p class="nota">Nenhum período informado - exibindo o mês atual (<?= htmlspecialchars($dataInicio, ENT_QUOTES, 'UTF-8') ?> a <?= htmlspecialchars($dataFim, ENT_QUOTES, 'UTF-8') ?>).</p>
+        <p class="nota">Nenhum período informado - exibindo o mês atual (<?= htmlspecialchars(formatarData($dataInicio), ENT_QUOTES, 'UTF-8') ?> a <?= htmlspecialchars(formatarData($dataFim), ENT_QUOTES, 'UTF-8') ?>).</p>
     <?php endif; ?>
 
     <p class="nota">

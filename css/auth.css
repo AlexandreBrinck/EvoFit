@@ -75,7 +75,6 @@
 
     /* ========================================================
        Sistema de profundidade / movimento
-       Tokens aditivos - nada acima foi renomeado ou removido.
        ======================================================== */
 
     /* Superficies por camada (nomeiam valores ja usados + 2 novos) */
@@ -550,6 +549,15 @@ button {
     border: none;
     cursor: pointer;
     transition: background-color var(--transicao), color var(--transicao);
+}
+
+.form-sair {
+    margin: 0;
+}
+
+button.sidebar-sair {
+    font-family: inherit;
+    text-align: left;
 }
 
 .sidebar-sair:hover {
@@ -1777,4 +1785,238 @@ html.js-ativo .fluxo-linha.fluxo-ativa .fluxo-conector::after {
     #progresso-navegacao {
         transition: none;
     }
+}
+
+/* ============================================================
+   Paginas gerais de treinos e avaliacoes: blocos de atencao e
+   formulario "Novo ... " com selecao do aluno
+   ============================================================ */
+.atencao-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-6);
+}
+
+.atencao-card {
+    background-color: var(--branco);
+    border: 1px solid var(--cinza-200);
+    border-left: 4px solid var(--cor-aviso);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--sp-4) var(--sp-5);
+}
+
+.atencao-card.atencao-ok {
+    border-left-color: var(--cor-sucesso);
+}
+
+.atencao-card h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    margin: 0 0 var(--sp-2);
+    font-size: 0.95rem;
+}
+
+.atencao-contador {
+    min-width: 28px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background-color: var(--cor-aviso-bg);
+    color: var(--cor-aviso);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.atencao-ok .atencao-contador {
+    background-color: var(--cor-sucesso-bg);
+    color: var(--cor-sucesso);
+}
+
+.atencao-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.atencao-lista li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--sp-3);
+    padding: 7px 0;
+    border-top: 1px solid var(--cinza-100);
+    font-size: 0.88rem;
+}
+
+.atencao-lista li:first-child {
+    border-top: 0;
+}
+
+.atencao-lista .atencao-detalhe {
+    color: var(--cinza-500);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.atencao-vazio,
+.atencao-mais {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--cinza-500);
+}
+
+.atencao-mais {
+    margin-top: var(--sp-2);
+}
+
+.form-novo-aluno {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+}
+
+.form-novo-aluno select {
+    height: 40px;
+    min-width: 220px;
+    padding: 0 var(--sp-3);
+    border: 1.5px solid var(--cinza-borda);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-family: inherit;
+    background-color: var(--branco);
+}
+
+.form-novo-aluno select:focus {
+    outline: none;
+    border-color: var(--laranja);
+    box-shadow: 0 0 0 3px var(--laranja-claro);
+}
+
+@media (max-width: 640px) {
+    .form-novo-aluno {
+        width: 100%;
+    }
+
+    .form-novo-aluno select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+/* ============================================================
+   Ficha do aluno: barra de acoes e cards de resumo
+   ============================================================ */
+.ficha-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin: var(--sp-2) 0 var(--sp-5);
+}
+
+.ficha-resumo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+    margin-top: var(--sp-5);
+    max-width: 960px;
+}
+
+.resumo-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--branco);
+    border: 1px solid var(--cinza-200);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: var(--sp-5);
+    min-width: 0;
+}
+
+.resumo-card-titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin: 0 0 var(--sp-3);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cinza-600);
+}
+
+.resumo-card-titulo .icon {
+    color: var(--laranja);
+}
+
+.resumo-destaque {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--preto);
+    margin: 0 0 var(--sp-2);
+    overflow-wrap: anywhere;
+}
+
+.resumo-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--sp-3);
+    padding: 6px 0;
+    border-top: 1px solid var(--cinza-100);
+    font-size: 0.9rem;
+}
+
+.resumo-linha > span:first-child {
+    color: var(--cinza-600);
+}
+
+.resumo-linha > span:last-child {
+    text-align: right;
+}
+
+.resumo-vazio {
+    margin: 0;
+    color: var(--cinza-500);
+    font-size: 0.9rem;
+}
+
+.resumo-ver-tudo {
+    margin-top: auto;
+    padding-top: var(--sp-3);
+    align-self: flex-start;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--laranja-escuro);
+    text-decoration: none;
+}
+
+.resumo-ver-tudo:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+    .ficha-resumo {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Texto visivel apenas para leitores de tela (rotulos de campos cujo
+   contexto ja e claro visualmente). */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }

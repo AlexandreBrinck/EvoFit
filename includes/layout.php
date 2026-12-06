@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/formatacao.php';
 
 // Layout compartilhado: sidebar + cabecalho/rodape de pagina.
 // Centraliza a navegacao que antes estava duplicada em cada uma das ~45
@@ -55,15 +56,67 @@ function itensSidebar(array $usuario): array
         ['id' => 'planos', 'href' => '/evfit/pages/planos/index.php', 'label' => 'Planos', 'icone' => 'clipboard', 'mostrar' => true],
         ['id' => 'mensalidades', 'href' => '/evfit/pages/mensalidades/index.php', 'label' => 'Mensalidades', 'icone' => 'card', 'mostrar' => $podeVerFinanceiro],
         ['id' => 'pagamentos', 'href' => '/evfit/pages/pagamentos/index.php', 'label' => 'Pagamentos', 'icone' => 'dollar', 'mostrar' => $podeVerFinanceiro],
-        ['id' => 'treinos', 'href' => '/evfit/pages/alunos/index.php', 'label' => 'Treinos', 'icone' => 'activity', 'mostrar' => true],
+        ['id' => 'treinos', 'href' => '/evfit/pages/treinos/geral.php', 'label' => 'Treinos', 'icone' => 'activity', 'mostrar' => true],
         ['id' => 'exercicios', 'href' => '/evfit/pages/exercicios/index.php', 'label' => 'Exercícios', 'icone' => 'list', 'mostrar' => $podeGerenciarExercicios],
-        ['id' => 'avaliacoes', 'href' => '/evfit/pages/alunos/index.php', 'label' => 'Avaliações', 'icone' => 'bar-chart', 'mostrar' => true],
+        ['id' => 'avaliacoes', 'href' => '/evfit/pages/avaliacoes/geral.php', 'label' => 'Avaliações', 'icone' => 'bar-chart', 'mostrar' => true],
         ['id' => 'frequencia', 'href' => '/evfit/pages/frequencia/geral.php', 'label' => 'Frequência', 'icone' => 'clock', 'mostrar' => true],
         ['id' => 'relatorios', 'href' => '/evfit/pages/relatorios/index.php', 'label' => 'Relatórios', 'icone' => 'file-text', 'mostrar' => true],
         ['id' => 'alertas', 'href' => '/evfit/pages/alertas/index.php', 'label' => 'Alertas', 'icone' => 'bell', 'mostrar' => true],
         ['id' => 'usuarios', 'href' => '/evfit/pages/usuarios/index.php', 'label' => 'Usuários', 'icone' => 'shield', 'mostrar' => $ehAdmin],
         ['id' => 'academia', 'href' => '/evfit/pages/academia/index.php', 'label' => 'Minha academia', 'icone' => 'building', 'mostrar' => $ehAdmin],
     ];
+}
+
+// Card de "atencao" das paginas gerais (treinos/avaliacoes). Cada item de
+// $itens e ['texto' => string, 'href' => string, 'detalhe' => string|null].
+// Mostra no maximo $limite itens e informa quantos ficaram de fora.
+function blocoAtencao(string $titulo, array $itens, string $mensagemVazio, int $limite = 8): void
+{
+    $total = count($itens);
+    ?>
+    <div class="atencao-card<?= $total === 0 ? ' atencao-ok' : '' ?>">
+        <h3>
+            <span><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="atencao-contador"><?= $total ?></span>
+        </h3>
+        <?php if ($total === 0): ?>
+            <p class="atencao-vazio"><?= htmlspecialchars($mensagemVazio, ENT_QUOTES, 'UTF-8') ?></p>
+        <?php else: ?>
+            <ul class="atencao-lista">
+                <?php foreach (array_slice($itens, 0, $limite) as $item): ?>
+                    <li>
+                        <a href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" class="link-acao"><?= htmlspecialchars($item['texto'], ENT_QUOTES, 'UTF-8') ?></a>
+                        <?php if (!empty($item['detalhe'])): ?>
+                            <span class="atencao-detalhe"><?= htmlspecialchars($item['detalhe'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($total > $limite): ?>
+                <p class="atencao-mais">e mais <?= $total - $limite ?>.</p>
+            <?php endif; ?>
+        <?php endif; ?>
+    </div>
+    <?php
+}
+
+// Formulario GET "Novo ..." com selecao do aluno: leva para uma pagina de
+// cadastro ja existente (treinos/novo.php, avaliacoes/nova.php), que
+// continua sendo quem valida permissao e academia.
+function formularioNovoComAluno(string $acao, array $alunosAtivos, string $rotuloBotao): void
+{
+    ?>
+    <form method="GET" action="<?= htmlspecialchars($acao, ENT_QUOTES, 'UTF-8') ?>" class="form-novo-aluno" data-sem-loading>
+        <label for="novo_aluno_id" class="sr-only">Aluno</label>
+        <select id="novo_aluno_id" name="aluno_id" required>
+            <option value="">Selecione o aluno...</option>
+            <?php foreach ($alunosAtivos as $a): ?>
+                <option value="<?= (int) $a['id'] ?>"><?= htmlspecialchars($a['nome_completo'], ENT_QUOTES, 'UTF-8') ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button type="submit" class="btn-primario"><?= htmlspecialchars($rotuloBotao, ENT_QUOTES, 'UTF-8') ?></button>
+    </form>
+    <?php
 }
 
 // Abre o documento HTML, renderiza a sidebar/topbar mobile e abre a tag
@@ -132,10 +185,13 @@ function iniciarLayout(string $titulo, array $usuario, string $paginaAtiva = '',
             <?php endforeach; ?>
         </nav>
         <div class="sidebar-rodape">
-            <a href="/evfit/pages/logout.php" class="sidebar-sair">
-                <?= icone('log-out') ?>
-                <span>Sair</span>
-            </a>
+            <form method="POST" action="/evfit/pages/logout.php" class="form-sair">
+                <?= campoCsrf() ?>
+                <button type="submit" class="sidebar-sair">
+                    <?= icone('log-out') ?>
+                    <span>Sair</span>
+                </button>
+            </form>
         </div>
     </aside>
     <div class="conteudo-area">

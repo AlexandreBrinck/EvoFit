@@ -7,12 +7,14 @@ require_once __DIR__ . '/../../includes/mensalidades.php';
 // Financeiro e visivel apenas a admin/recepcionista.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $alunoPlanoId = isset($_GET['aluno_plano_id']) ? (int) $_GET['aluno_plano_id']
     : (isset($_POST['aluno_plano_id']) ? (int) $_POST['aluno_plano_id'] : 0);
 
 try {
-    $alunoPlano = buscarAlunoPlanoPorId($alunoPlanoId);
+    $alunoPlano = buscarAlunoPlanoPorId($alunoPlanoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno_plano: ' . $e->getMessage());
     http_response_code(500);
@@ -37,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = criarMensalidade($alunoPlanoId, $valores);
+        $resultado = criarMensalidade($alunoPlanoId, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao criar mensalidade: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao gerar a mensalidade. Tente novamente mais tarde.']];
@@ -72,6 +74,7 @@ iniciarLayout('Gerar mensalidade', $usuarioLogado, 'mensalidades');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/mensalidades/nova.php?aluno_plano_id=<?= (int) $alunoPlanoId ?>" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="aluno_plano_id" value="<?= (int) $alunoPlanoId ?>">
 
         <label for="competencia">Competência (mês/ano) *</label>

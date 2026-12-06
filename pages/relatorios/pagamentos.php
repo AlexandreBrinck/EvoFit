@@ -8,6 +8,8 @@ require_once __DIR__ . '/../../includes/pagamentos.php'; // FORMAS_PAGAMENTO_VAL
 // pagamentos/index.php).
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $dataInicio = trim($_GET['data_inicio'] ?? '');
@@ -23,7 +25,7 @@ $erroCarregamento = null;
 
 if (empty($erros)) {
     try {
-        $pagamentos = relatorioPagamentos($dataInicio, $dataFim, $formaPagamento !== '' ? $formaPagamento : null, $alunoBusca !== '' ? $alunoBusca : null);
+        $pagamentos = relatorioPagamentos($academiaId, $dataInicio, $dataFim, $formaPagamento !== '' ? $formaPagamento : null, $alunoBusca !== '' ? $alunoBusca : null);
         $total = totalPagamentos($pagamentos);
     } catch (Throwable $e) {
         error_log('Erro ao gerar relatorio de pagamentos: ' . $e->getMessage());
@@ -118,9 +120,9 @@ iniciarLayout('Relatório de Pagamentos', $usuarioLogado, 'relatorios', 'conteud
             <?php foreach ($pagamentos as $p): ?>
                 <tr>
                     <td><?= htmlspecialchars($p['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars(substr($p['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarCompetencia($p['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $p['valor_pago'], 2, ',', '.') ?></td>
-                    <td><?= htmlspecialchars($p['data_pagamento'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($p['data_pagamento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($p['forma_pagamento'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($p['registrado_por_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= $p['observacoes'] ? htmlspecialchars($p['observacoes'], ENT_QUOTES, 'UTF-8') : '-' ?></td>

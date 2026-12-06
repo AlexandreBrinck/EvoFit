@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/mensalidades.php';
 require_once __DIR__ . '/planos.php'; // reutiliza parseValorMonetario()
+require_once __DIR__ . '/alertas.php'; // DIAS_ALERTA_VENCIMENTO_PROXIMO
 
 // Modulo de pagamentos.
 // Controle de acesso: admin e recepcionista (instrutor nao
@@ -10,8 +11,11 @@ require_once __DIR__ . '/planos.php'; // reutiliza parseValorMonetario()
 //
 // Suporta pagamentos parciais: uma mensalidade pode ter varias linhas
 // em `pagamentos` (schema.sql); a soma delas determina se foi quitada.
-// Edicao/exclusao de pagamento, notificacoes e gateway ainda nao
-// estao implementados - aqui o pagamento e somente registrado e consultado.
+// Edicao/exclusao de pagamento, notificacoes e gateway ficam para uma
+// proxima etapa - aqui o pagamento e somente registrado e consultado.
+//
+// Multi-academia: pagamentos herdam a academia pela mensalidade
+// (pagamentos -> mensalidades -> aluno_planos -> alunos.academia_id).
 
 const FORMAS_PAGAMENTO_VALIDAS = [
     'Dinheiro',
@@ -21,11 +25,18 @@ const FORMAS_PAGAMENTO_VALIDAS = [
     'Transferência',
 ];
 
-function totalPagoMensalidade(int $mensalidadeId): float
+function totalPagoMensalidade(int $mensalidadeId, int $academiaId): float
 {
     $pdo = getConexao();
-    $stmt = $pdo->prepare('SELECT COALESCE(SUM(valor_pago), 0) AS total FROM pagamentos WHERE mensalidade_id = ?');
-    $stmt->execute([$mensalidadeId]);
+    $stmt = $pdo->prepare(
+        'SELECT COALESCE(SUM(pg.valor_pago), 0) AS total
+         FROM pagamentos pg
+         JOIN mensalidades m ON m.id = pg.mensalidade_id
+         JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
+         JOIN alunos a ON a.id = ap.aluno_id
+         WHERE pg.mensalidade_id = ? AND a.academia_id = ?'
+    );
+    $stmt->execute([$mensalidadeId, $academiaId]);
     $resultado = $stmt->fetch();
 
     return round((float) $resultado['total'], 2);
@@ -33,14 +44,14 @@ function totalPagoMensalidade(int $mensalidadeId): float
 
 // $mensalidade precisa conter pelo menos as chaves 'id' e 'valor'
 // (formato retornado por buscarMensalidadePorId()).
-function valorRestanteMensalidade(array $mensalidade): float
+function valorRestanteMensalidade(array $mensalidade, int $academiaId): float
 {
-    $totalPago = totalPagoMensalidade((int) $mensalidade['id']);
+    $totalPago = totalPagoMensalidade((int) $mensalidade['id'], $academiaId);
 
     return round((float) $mensalidade['valor'] - $totalPago, 2);
 }
 
-function listarPagamentosPorMensalidade(int $mensalidadeId): array
+function listarPagamentosPorMensalidade(int $mensalidadeId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -48,15 +59,18 @@ function listarPagamentosPorMensalidade(int $mensalidadeId): array
                 u.nome AS registrado_por_nome
          FROM pagamentos pg
          JOIN usuarios u ON u.id = pg.registrado_por
-         WHERE pg.mensalidade_id = ?
+         JOIN mensalidades m ON m.id = pg.mensalidade_id
+         JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
+         JOIN alunos a ON a.id = ap.aluno_id
+         WHERE pg.mensalidade_id = ? AND a.academia_id = ?
          ORDER BY pg.data_pagamento DESC, pg.id DESC'
     );
-    $stmt->execute([$mensalidadeId]);
+    $stmt->execute([$mensalidadeId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
-function listarPagamentos(?string $busca): array
+function listarPagamentos(int $academiaId, ?string $busca): array
 {
     $sql = 'SELECT pg.id, pg.mensalidade_id, pg.valor_pago, pg.data_pagamento, pg.forma_pagamento, pg.observacoes,
                    m.competencia, m.valor AS mensalidade_valor,
@@ -67,8 +81,8 @@ function listarPagamentos(?string $busca): array
             JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
             JOIN alunos a ON a.id = ap.aluno_id
             JOIN usuarios u ON u.id = pg.registrado_por
-            WHERE 1 = 1';
-    $params = [];
+            WHERE a.academia_id = ?';
+    $params = [$academiaId];
 
     if ($busca !== null && $busca !== '') {
         $sql .= ' AND a.nome_completo LIKE ?';
@@ -108,9 +122,9 @@ function validarDadosPagamento(?float $valorPago, float $valorRestante, string $
 
 // Registra o pagamento e recalcula o status da mensalidade a partir da
 // soma de TODOS os pagamentos vinculados (nao apenas o ultimo).
-function registrarPagamento(int $mensalidadeId, array $dados, int $usuarioId): array
+function registrarPagamento(int $mensalidadeId, int $academiaId, array $dados, int $usuarioId): array
 {
-    $mensalidade = buscarMensalidadePorId($mensalidadeId);
+    $mensalidade = buscarMensalidadePorId($mensalidadeId, $academiaId);
     if (!$mensalidade) {
         return ['sucesso' => false, 'erros' => ['Mensalidade não encontrada.']];
     }
@@ -120,7 +134,7 @@ function registrarPagamento(int $mensalidadeId, array $dados, int $usuarioId): a
     }
 
     $valorMensalidade = round((float) $mensalidade['valor'], 2);
-    $totalPago = totalPagoMensalidade($mensalidadeId);
+    $totalPago = totalPagoMensalidade($mensalidadeId, $academiaId);
     $valorRestante = round($valorMensalidade - $totalPago, 2);
 
     if ($valorRestante <= 0) {
@@ -167,4 +181,74 @@ function registrarPagamento(int $mensalidadeId, array $dados, int $usuarioId): a
     }
 
     return ['sucesso' => true, 'mensagem' => 'Pagamento registrado com sucesso.', 'id' => $novoId];
+}
+
+// ============================================================
+// Resumo financeiro do aluno (ficha do aluno)
+// ============================================================
+
+// Mensalidades em aberto (pendentes ou vencidas) do aluno, com o total ja
+// pago e o saldo de cada uma. Retorna:
+// [
+//   'vencidas' => int, 'pendentes' => int,
+//   'saldo_aberto' => float (soma de valor - pago das mensalidades em aberto),
+//   'proxima' => array|null (a em aberto de vencimento mais antigo, com
+//                'pago', 'saldo' e 'dias_para_vencer'),
+// ]
+function resumoFinanceiroDoAluno(int $alunoId, int $academiaId): array
+{
+    atualizarMensalidadesVencidas();
+
+    $pdo = getConexao();
+    $stmt = $pdo->prepare(
+        "SELECT m.id, m.valor, m.competencia, m.data_vencimento, m.status,
+                COALESCE((SELECT SUM(pg.valor_pago) FROM pagamentos pg WHERE pg.mensalidade_id = m.id), 0) AS pago,
+                DATEDIFF(m.data_vencimento, CURDATE()) AS dias_para_vencer
+         FROM mensalidades m
+         JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
+         JOIN alunos a ON a.id = ap.aluno_id
+         WHERE ap.aluno_id = ? AND a.academia_id = ? AND m.status IN ('pendente', 'vencida')
+         ORDER BY m.data_vencimento ASC, m.id ASC"
+    );
+    $stmt->execute([$alunoId, $academiaId]);
+
+    $resumo = ['vencidas' => 0, 'pendentes' => 0, 'saldo_aberto' => 0.0, 'proxima' => null];
+
+    foreach ($stmt->fetchAll() as $m) {
+        $m['pago'] = round((float) $m['pago'], 2);
+        $m['saldo'] = round(max((float) $m['valor'] - $m['pago'], 0), 2);
+        $m['dias_para_vencer'] = (int) $m['dias_para_vencer'];
+
+        $resumo[$m['status'] === 'vencida' ? 'vencidas' : 'pendentes']++;
+        $resumo['saldo_aberto'] = round($resumo['saldo_aberto'] + $m['saldo'], 2);
+        $resumo['proxima'] ??= $m;
+    }
+
+    return $resumo;
+}
+
+// Situacao financeira do aluno, na ordem de prioridade:
+// Vencida > Pendente > Em dia > Sem plano.
+// "Pendente" so recebe a cor de atencao quando a proxima a pagar vence
+// dentro da mesma janela usada pelos alertas (DIAS_ALERTA_VENCIMENTO_PROXIMO);
+// fora dela e a situacao normal de uma mensalidade no prazo (cor neutra).
+// Retorna ['rotulo' => string, 'classe' => classe CSS do badge].
+function situacaoFinanceiraAluno(array $resumoFinanceiro, bool $temPlanoAtivo): array
+{
+    if ($resumoFinanceiro['vencidas'] > 0) {
+        return ['rotulo' => 'Vencida', 'classe' => 'badge-inativo'];
+    }
+
+    if ($resumoFinanceiro['pendentes'] > 0) {
+        $proxima = $resumoFinanceiro['proxima'];
+        $dentroDaJanela = $proxima !== null && $proxima['dias_para_vencer'] <= DIAS_ALERTA_VENCIMENTO_PROXIMO;
+
+        return ['rotulo' => 'Pendente', 'classe' => $dentroDaJanela ? 'badge-pendente' : 'badge-neutro'];
+    }
+
+    if ($temPlanoAtivo) {
+        return ['rotulo' => 'Em dia', 'classe' => 'badge-ativo'];
+    }
+
+    return ['rotulo' => 'Sem plano', 'classe' => 'badge-neutro'];
 }

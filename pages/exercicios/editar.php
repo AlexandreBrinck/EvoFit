@@ -5,11 +5,13 @@ require_once __DIR__ . '/../../includes/exercicios.php';
 
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : (isset($_POST['id']) ? (int) $_POST['id'] : 0);
 
 try {
-    $exercicio = buscarExercicioPorId($id);
+    $exercicio = buscarExercicioPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar exercicio: ' . $e->getMessage());
     http_response_code(500);
@@ -34,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = atualizarExercicio($id, $valores);
+        $resultado = atualizarExercicio($id, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao atualizar exercicio: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o exercício. Tente novamente mais tarde.']];
@@ -65,6 +67,7 @@ iniciarLayout('Editar exercício', $usuarioLogado, 'exercicios');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/exercicios/editar.php?id=<?= (int) $id ?>" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <label for="nome">Nome do exercício *</label>

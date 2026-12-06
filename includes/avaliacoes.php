@@ -1,11 +1,15 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/alunos.php'; // buscarAlunoPorId()
 
 // Modulo de avaliacoes fisicas e evolucao.
 // Controle de acesso e feito nas paginas via exigirLogin()/exigirPerfil()
 // (includes/auth.php). Cada nova avaliacao gera um novo registro - nunca
 // substitui a anterior (mesmo padrao aplicado ao historico de treinos).
+//
+// Multi-academia: avaliacoes e medidas herdam a academia pelo aluno
+// (avaliacoes_fisicas -> alunos.academia_id).
 
 // Lista fixa de medidas corporais suportadas pelo formulario. A coluna
 // tipo_medida continua livre (VARCHAR) - esta lista apenas define quais
@@ -21,7 +25,7 @@ const MEDIDAS_TIPOS = [
     'panturrilha' => 'Panturrilha',
 ];
 
-function listarAvaliacoesDoAluno(int $alunoId): array
+function listarAvaliacoesDoAluno(int $alunoId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -29,16 +33,17 @@ function listarAvaliacoesDoAluno(int $alunoId): array
                 av.percentual_gordura, av.observacoes,
                 u.nome AS avaliador_nome
          FROM avaliacoes_fisicas av
+         JOIN alunos a ON a.id = av.aluno_id
          JOIN usuarios u ON u.id = av.avaliador_id
-         WHERE av.aluno_id = ?
+         WHERE av.aluno_id = ? AND a.academia_id = ?
          ORDER BY av.data_avaliacao DESC, av.id DESC'
     );
-    $stmt->execute([$alunoId]);
+    $stmt->execute([$alunoId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
-function buscarAvaliacaoPorId(int $id): ?array
+function buscarAvaliacaoPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -49,10 +54,10 @@ function buscarAvaliacaoPorId(int $id): ?array
          FROM avaliacoes_fisicas av
          JOIN alunos a ON a.id = av.aluno_id
          JOIN usuarios u ON u.id = av.avaliador_id
-         WHERE av.id = ?
+         WHERE av.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $avaliacao = $stmt->fetch();
 
     return $avaliacao ?: null;
@@ -60,22 +65,27 @@ function buscarAvaliacaoPorId(int $id): ?array
 
 // Ordenado por id (ordem de insercao = ordem fixa de MEDIDAS_TIPOS usada
 // no cadastro/edicao), assim a exibicao fica sempre consistente.
-function listarMedidasDaAvaliacao(int $avaliacaoId): array
+function listarMedidasDaAvaliacao(int $avaliacaoId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
-        'SELECT id, avaliacao_id, tipo_medida, valor_cm FROM avaliacao_medidas WHERE avaliacao_id = ? ORDER BY id ASC'
+        'SELECT m.id, m.avaliacao_id, m.tipo_medida, m.valor_cm
+         FROM avaliacao_medidas m
+         JOIN avaliacoes_fisicas av ON av.id = m.avaliacao_id
+         JOIN alunos a ON a.id = av.aluno_id
+         WHERE m.avaliacao_id = ? AND a.academia_id = ?
+         ORDER BY m.id ASC'
     );
-    $stmt->execute([$avaliacaoId]);
+    $stmt->execute([$avaliacaoId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
 // Mapa tipo_medida => valor_cm, para prefill do formulario de edicao.
-function mapaMedidasPorTipo(int $avaliacaoId): array
+function mapaMedidasPorTipo(int $avaliacaoId, int $academiaId): array
 {
     $mapa = [];
-    foreach (listarMedidasDaAvaliacao($avaliacaoId) as $m) {
+    foreach (listarMedidasDaAvaliacao($avaliacaoId, $academiaId) as $m) {
         $mapa[$m['tipo_medida']] = $m['valor_cm'];
     }
 
@@ -83,7 +93,7 @@ function mapaMedidasPorTipo(int $avaliacaoId): array
 }
 
 // IMC = peso / altura^2, arredondado para 2 casas decimais (coluna
-// DECIMAL(4,2) - sempre calculado pela aplicacao,
+// DECIMAL(4,2); sempre calculado pela aplicacao,
 // nunca informado manualmente pelo usuario).
 function calcularImc(float $peso, float $altura): float
 {
@@ -162,8 +172,14 @@ function parseMedidas(array $medidasRaw): array
     return ['valores' => $valores, 'erros' => $erros];
 }
 
-function criarAvaliacao(int $alunoId, int $avaliadorId, array $dados, array $medidasRaw): array
+// O aluno precisa ser da academia informada; o avaliador e sempre o
+// usuario logado (passado pela pagina).
+function criarAvaliacao(int $alunoId, int $academiaId, int $avaliadorId, array $dados, array $medidasRaw): array
 {
+    if (!buscarAlunoPorId($alunoId, $academiaId)) {
+        return ['sucesso' => false, 'erros' => ['Aluno não encontrado.']];
+    }
+
     $dataAvaliacao = trim($dados['data_avaliacao'] ?? '');
     $peso = parseNumeroDecimal($dados['peso'] ?? '');
     $altura = parseNumeroDecimal($dados['altura'] ?? '');
@@ -215,11 +231,10 @@ function criarAvaliacao(int $alunoId, int $avaliadorId, array $dados, array $med
 }
 
 // Atualiza a avaliacao existente (recalculando o IMC) e substitui as
-// medidas vinculadas a ela. Nao cria um novo registro em avaliacoes_fisicas
-// (editar corrige a avaliacao existente; nunca gera uma nova automaticamente).
-function atualizarAvaliacao(int $id, array $dados, array $medidasRaw): array
+// medidas vinculadas a ela. Nao cria um novo registro em avaliacoes_fisicas.
+function atualizarAvaliacao(int $id, int $academiaId, array $dados, array $medidasRaw): array
 {
-    $avaliacaoExistente = buscarAvaliacaoPorId($id);
+    $avaliacaoExistente = buscarAvaliacaoPorId($id, $academiaId);
     if (!$avaliacaoExistente) {
         return ['sucesso' => false, 'erros' => ['Avaliação não encontrada.']];
     }

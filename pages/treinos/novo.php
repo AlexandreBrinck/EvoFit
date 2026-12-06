@@ -8,12 +8,14 @@ require_once __DIR__ . '/../../includes/treinos.php';
 // apenas consulta).
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $alunoId = isset($_GET['aluno_id']) ? (int) $_GET['aluno_id']
     : (isset($_POST['aluno_id']) ? (int) $_POST['aluno_id'] : 0);
 
 try {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -26,7 +28,7 @@ if (!$aluno) {
 }
 
 try {
-    $treinoAtivo = buscarTreinoAtivoDoAluno($alunoId);
+    $treinoAtivo = buscarTreinoAtivoDoAluno($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar treino ativo: ' . $e->getMessage());
     $treinoAtivo = null;
@@ -41,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = criarTreino($alunoId, (int) $usuarioLogado['id'], $valores);
+        $resultado = criarTreino($alunoId, $academiaId, (int) $usuarioLogado['id'], $valores);
     } catch (Throwable $e) {
         error_log('Erro ao criar treino: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o treino. Tente novamente mais tarde.']];
@@ -80,6 +82,7 @@ iniciarLayout('Novo treino', $usuarioLogado, 'treinos');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/treinos/novo.php?aluno_id=<?= (int) $alunoId ?>" class="form-cadastro largo" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="aluno_id" value="<?= (int) $alunoId ?>">
 
         <label for="nome">Nome do treino *</label>

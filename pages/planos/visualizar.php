@@ -6,12 +6,14 @@ require_once __DIR__ . '/../../includes/planos.php';
 // Todos os perfis podem consultar planos.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'recepcionista'], true);
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $plano = buscarPlanoPorId($id);
+    $plano = buscarPlanoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar plano: ' . $e->getMessage());
     http_response_code(500);

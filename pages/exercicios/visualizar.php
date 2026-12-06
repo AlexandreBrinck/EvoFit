@@ -5,11 +5,13 @@ require_once __DIR__ . '/../../includes/exercicios.php';
 
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $exercicio = buscarExercicioPorId($id);
+    $exercicio = buscarExercicioPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar exercicio: ' . $e->getMessage());
     http_response_code(500);

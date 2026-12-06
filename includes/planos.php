@@ -6,20 +6,22 @@ require_once __DIR__ . '/../config/database.php';
 // Controle de acesso e feito nas paginas via exigirLogin()/exigirPerfil()
 // (includes/auth.php). Exclusao nao e permitida: planos sao
 // ativados/inativados (mesmo padrao dos modulos de usuarios e alunos).
+// Cada academia tem os seus proprios planos (planos.academia_id).
 
-function listarPlanos(): array
+function listarPlanos(int $academiaId): array
 {
     $pdo = getConexao();
-    $stmt = $pdo->query('SELECT id, nome, descricao, valor, duracao_dias, status FROM planos ORDER BY nome');
+    $stmt = $pdo->prepare('SELECT id, nome, descricao, valor, duracao_dias, status FROM planos WHERE academia_id = ? ORDER BY nome');
+    $stmt->execute([$academiaId]);
 
     return $stmt->fetchAll();
 }
 
-function buscarPlanoPorId(int $id): ?array
+function buscarPlanoPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
-    $stmt = $pdo->prepare('SELECT id, nome, descricao, valor, duracao_dias, status FROM planos WHERE id = ? LIMIT 1');
-    $stmt->execute([$id]);
+    $stmt = $pdo->prepare('SELECT id, nome, descricao, valor, duracao_dias, status FROM planos WHERE id = ? AND academia_id = ? LIMIT 1');
+    $stmt->execute([$id, $academiaId]);
     $plano = $stmt->fetch();
 
     return $plano ?: null;
@@ -66,7 +68,7 @@ function validarDadosPlano(string $nome, ?float $valor, string $duracaoDiasRaw):
     return $erros;
 }
 
-function criarPlano(array $dados): array
+function criarPlano(int $academiaId, array $dados): array
 {
     $nome = trim($dados['nome'] ?? '');
     $descricao = trim($dados['descricao'] ?? '');
@@ -80,8 +82,9 @@ function criarPlano(array $dados): array
     }
 
     $pdo = getConexao();
-    $stmt = $pdo->prepare('INSERT INTO planos (nome, descricao, valor, duracao_dias, status) VALUES (?, ?, ?, ?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO planos (academia_id, nome, descricao, valor, duracao_dias, status) VALUES (?, ?, ?, ?, ?, ?)');
     $stmt->execute([
+        $academiaId,
         $nome,
         $descricao !== '' ? $descricao : null,
         $valor,
@@ -93,9 +96,9 @@ function criarPlano(array $dados): array
 }
 
 // Nao altera o status (alterado apenas via alternarStatusPlano).
-function atualizarPlano(int $id, array $dados): array
+function atualizarPlano(int $id, int $academiaId, array $dados): array
 {
-    $planoExistente = buscarPlanoPorId($id);
+    $planoExistente = buscarPlanoPorId($id, $academiaId);
     if (!$planoExistente) {
         return ['sucesso' => false, 'erros' => ['Plano não encontrado.']];
     }
@@ -112,21 +115,22 @@ function atualizarPlano(int $id, array $dados): array
     }
 
     $pdo = getConexao();
-    $stmt = $pdo->prepare('UPDATE planos SET nome = ?, descricao = ?, valor = ?, duracao_dias = ? WHERE id = ?');
+    $stmt = $pdo->prepare('UPDATE planos SET nome = ?, descricao = ?, valor = ?, duracao_dias = ? WHERE id = ? AND academia_id = ?');
     $stmt->execute([
         $nome,
         $descricao !== '' ? $descricao : null,
         $valor,
         (int) $duracaoDiasRaw,
         $id,
+        $academiaId,
     ]);
 
     return ['sucesso' => true, 'mensagem' => 'Plano atualizado com sucesso.'];
 }
 
-function alternarStatusPlano(int $id): array
+function alternarStatusPlano(int $id, int $academiaId): array
 {
-    $plano = buscarPlanoPorId($id);
+    $plano = buscarPlanoPorId($id, $academiaId);
     if (!$plano) {
         return ['sucesso' => false, 'mensagem' => 'Plano não encontrado.'];
     }
@@ -134,8 +138,8 @@ function alternarStatusPlano(int $id): array
     $novoStatus = $plano['status'] === 'ativo' ? 'inativo' : 'ativo';
 
     $pdo = getConexao();
-    $stmt = $pdo->prepare('UPDATE planos SET status = ? WHERE id = ?');
-    $stmt->execute([$novoStatus, $id]);
+    $stmt = $pdo->prepare('UPDATE planos SET status = ? WHERE id = ? AND academia_id = ?');
+    $stmt->execute([$novoStatus, $id, $academiaId]);
 
     return ['sucesso' => true, 'mensagem' => "Plano {$plano['nome']} agora está {$novoStatus}."];
 }

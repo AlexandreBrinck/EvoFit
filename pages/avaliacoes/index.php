@@ -9,12 +9,14 @@ require_once __DIR__ . '/../../includes/avaliacoes.php';
 // apenas consulta).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'instrutor'], true);
 $alunoId = isset($_GET['aluno_id']) ? (int) $_GET['aluno_id'] : 0;
 
 try {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar aluno: ' . $e->getMessage());
     http_response_code(500);
@@ -27,7 +29,7 @@ if (!$aluno) {
 }
 
 try {
-    $historico = listarAvaliacoesDoAluno($alunoId);
+    $historico = listarAvaliacoesDoAluno($alunoId, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar avaliações do aluno: ' . $e->getMessage());
     $historico = [];
@@ -40,9 +42,9 @@ $medidasAtuais = [];
 $medidasAnteriores = [];
 if ($avaliacaoAtual) {
     try {
-        $medidasAtuais = mapaMedidasPorTipo((int) $avaliacaoAtual['id']);
+        $medidasAtuais = mapaMedidasPorTipo((int) $avaliacaoAtual['id'], $academiaId);
         if ($avaliacaoAnterior) {
-            $medidasAnteriores = mapaMedidasPorTipo((int) $avaliacaoAnterior['id']);
+            $medidasAnteriores = mapaMedidasPorTipo((int) $avaliacaoAnterior['id'], $academiaId);
         }
     } catch (Throwable $e) {
         error_log('Erro ao carregar medidas das avaliações: ' . $e->getMessage());
@@ -72,7 +74,7 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
             <div class="detalhes-grid">
                 <div>
                     <div class="campo-label">Data</div>
-                    <div class="campo-valor"><?= htmlspecialchars($avaliacaoAtual['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="campo-valor"><?= htmlspecialchars(formatarData($avaliacaoAtual['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></div>
                 </div>
                 <div>
                     <div class="campo-label">Peso</div>
@@ -110,8 +112,8 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
     <div class="detalhes-card" style="margin-top:16px;">
         <h3 style="margin-top:0;">Evolução (avaliação atual x anterior)</h3>
         <p class="nota">
-            Anterior: <?= htmlspecialchars($avaliacaoAnterior['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?> -
-            Atual: <?= htmlspecialchars($avaliacaoAtual['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?>
+            Anterior: <?= htmlspecialchars(formatarData($avaliacaoAnterior['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?> -
+            Atual: <?= htmlspecialchars(formatarData($avaliacaoAtual['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?>
         </p>
         <div class="tabela-wrapper">
             <table class="tabela">
@@ -175,7 +177,7 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
             <tbody>
             <?php foreach ($historico as $av): ?>
                 <tr>
-                    <td><?= htmlspecialchars($av['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($av['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= number_format((float) $av['peso'], 2, ',', '.') ?> kg</td>
                     <td><?= number_format((float) $av['imc'], 2, ',', '.') ?></td>
                     <td><?= htmlspecialchars($av['avaliador_nome'], ENT_QUOTES, 'UTF-8') ?></td>

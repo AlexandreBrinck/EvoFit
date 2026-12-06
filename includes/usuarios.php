@@ -32,6 +32,28 @@ function listarUsuarios(int $academiaId): array
     return $stmt->fetchAll();
 }
 
+// Usuarios da academia com um dos perfis informados (ativos e inativos -
+// um instrutor inativado continua aparecendo nos treinos que criou).
+// Usado no filtro "Instrutor" da pagina geral de treinos.
+function listarUsuariosPorPerfil(int $academiaId, array $perfis): array
+{
+    $perfis = array_values(array_intersect($perfis, PERFIS_VALIDOS));
+    if (empty($perfis)) {
+        return [];
+    }
+
+    $marcadores = implode(', ', array_fill(0, count($perfis), '?'));
+    $pdo = getConexao();
+    $stmt = $pdo->prepare(
+        "SELECT id, nome, perfil, status FROM usuarios
+         WHERE academia_id = ? AND perfil IN ($marcadores)
+         ORDER BY nome"
+    );
+    $stmt->execute(array_merge([$academiaId], $perfis));
+
+    return $stmt->fetchAll();
+}
+
 // Retorna null tambem quando o usuario existe, mas pertence a outra
 // academia - para a pagina, os dois casos sao "nao encontrado".
 function buscarUsuarioPorId(int $id, int $academiaId): ?array

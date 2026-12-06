@@ -8,6 +8,8 @@ require_once __DIR__ . '/../../includes/alunos.php';
 // avaliacoes/index.php).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $alunoId = isset($_GET['aluno_id']) && $_GET['aluno_id'] !== '' ? (int) $_GET['aluno_id'] : null;
@@ -20,7 +22,7 @@ $avaliacoes = [];
 $erroCarregamento = null;
 
 try {
-    $alunos = listarAlunos(null, null);
+    $alunos = listarAlunos($academiaId, null, null);
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos para filtro: ' . $e->getMessage());
     $alunos = [];
@@ -28,7 +30,7 @@ try {
 
 if (empty($erros)) {
     try {
-        $avaliacoes = relatorioAvaliacoes($alunoId, $dataInicio, $dataFim);
+        $avaliacoes = relatorioAvaliacoes($academiaId, $alunoId, $dataInicio, $dataFim);
     } catch (Throwable $e) {
         error_log('Erro ao gerar relatorio de avaliacoes: ' . $e->getMessage());
         $erroCarregamento = 'Não foi possível carregar o relatório. Tente novamente mais tarde.';
@@ -36,7 +38,7 @@ if (empty($erros)) {
 }
 
 // Agrupamento apenas para exibicao (a consulta ja vem ordenada por aluno
-// e depois por data crescente: evolucao
+// e depois por data crescente, para mostrar a evolucao
 // cronologica). Nenhuma logica de calculo e feita aqui.
 $porAluno = [];
 foreach ($avaliacoes as $av) {
@@ -114,7 +116,7 @@ iniciarLayout('Relatório de Avaliações', $usuarioLogado, 'relatorios', 'conte
                     <tbody>
                     <?php foreach ($grupo['itens'] as $av): ?>
                         <tr>
-                            <td><?= htmlspecialchars($av['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarData($av['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= number_format((float) $av['peso'], 2, ',', '.') ?> kg</td>
                             <td><?= number_format((float) $av['altura'], 2, ',', '.') ?> m</td>
                             <td><?= $av['percentual_gordura'] !== null ? number_format((float) $av['percentual_gordura'], 2, ',', '.') . '%' : '-' ?></td>

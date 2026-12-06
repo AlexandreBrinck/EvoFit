@@ -6,6 +6,8 @@ require_once __DIR__ . '/../../includes/planos.php';
 // Apenas admin e recepcionista cadastram planos.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $erros = [];
 $valores = ['nome' => '', 'descricao' => '', 'valor' => '', 'duracao_dias' => ''];
@@ -16,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = criarPlano($valores);
+        $resultado = criarPlano($academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao criar plano: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o plano. Tente novamente mais tarde.']];
@@ -47,6 +49,7 @@ iniciarLayout('Novo plano', $usuarioLogado, 'planos');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/planos/novo.php" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <label for="nome">Nome do plano *</label>
         <input type="text" id="nome" name="nome" required
                value="<?= htmlspecialchars($valores['nome'], ENT_QUOTES, 'UTF-8') ?>">

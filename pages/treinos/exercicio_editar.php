@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../includes/exercicios.php';
 
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : (isset($_POST['id']) ? (int) $_POST['id'] : 0);
 
 try {
-    $treinoExercicio = buscarTreinoExercicioPorId($id);
+    $treinoExercicio = buscarTreinoExercicioPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar exercicio do treino: ' . $e->getMessage());
     http_response_code(500);
@@ -25,8 +27,8 @@ if (!$treinoExercicio) {
 $treinoId = (int) $treinoExercicio['treino_id'];
 
 try {
-    $treino = buscarTreinoPorId($treinoId);
-    $exerciciosDisponiveis = listarExercicios();
+    $treino = buscarTreinoPorId($treinoId, $academiaId);
+    $exerciciosDisponiveis = listarExercicios($academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao carregar dados de apoio: ' . $e->getMessage());
     $treino = null;
@@ -50,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = atualizarExercicioDoTreino($id, $valores);
+        $resultado = atualizarExercicioDoTreino($id, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao atualizar exercicio do treino: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar. Tente novamente mais tarde.']];
@@ -84,6 +86,7 @@ iniciarLayout('Editar exercício do treino', $usuarioLogado, 'treinos');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/treinos/exercicio_editar.php?id=<?= (int) $id ?>" class="form-cadastro largo form-grid" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <div class="campo-grid campo-largo">

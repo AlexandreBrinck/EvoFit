@@ -6,6 +6,8 @@ require_once __DIR__ . '/../../includes/alunos.php';
 // Apenas admin e recepcionista cadastram alunos.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $erros = [];
 $valores = [
@@ -26,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = criarAluno($valores, (int) $usuarioLogado['id']);
+        $resultado = criarAluno($academiaId, $valores, (int) $usuarioLogado['id']);
     } catch (Throwable $e) {
         error_log('Erro ao criar aluno: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o aluno. Tente novamente mais tarde.']];
@@ -57,6 +59,7 @@ iniciarLayout('Novo aluno', $usuarioLogado, 'alunos');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/alunos/novo.php" class="form-cadastro largo form-grid" novalidate>
+        <?= campoCsrf() ?>
         <div class="campo-grid campo-largo">
             <label for="nome_completo">Nome completo *</label>
             <input type="text" id="nome_completo" name="nome_completo" required

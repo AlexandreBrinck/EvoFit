@@ -6,6 +6,10 @@ require_once __DIR__ . '/../config/database.php';
 // Controle de acesso e feito nas paginas via exigirLogin()/exigirPerfil()
 // (includes/auth.php). Exclusao nao e permitida: alunos sao
 // ativados/inativados (mesmo padrao do modulo de usuarios).
+//
+// Multi-academia: toda funcao recebe a academia do usuario logado
+// (academiaAtualId()). Aluno de outra academia e tratado como
+// inexistente. O CPF e unico por academia.
 
 function normalizarCpf(string $cpf): string
 {
@@ -41,10 +45,10 @@ function cpfValido(string $cpfDigitos): bool
     return true;
 }
 
-function listarAlunos(?string $busca, ?string $status): array
+function listarAlunos(int $academiaId, ?string $busca, ?string $status): array
 {
-    $sql = 'SELECT id, nome_completo, cpf, telefone, email, data_nascimento, status, data_cadastro FROM alunos WHERE 1=1';
-    $params = [];
+    $sql = 'SELECT id, nome_completo, cpf, telefone, email, data_nascimento, status, data_cadastro FROM alunos WHERE academia_id = ?';
+    $params = [$academiaId];
 
     if ($busca !== null && $busca !== '') {
         $buscaCpfDigitos = normalizarCpf($busca);
@@ -77,32 +81,33 @@ function listarAlunos(?string $busca, ?string $status): array
 
 // Inclui o nome de quem cadastrou (LEFT JOIN, pois cadastrado_por pode ficar
 // nulo se o usuario responsavel for excluido futuramente).
-function buscarAlunoPorId(int $id): ?array
+function buscarAlunoPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'SELECT a.*, u.nome AS cadastrado_por_nome
          FROM alunos a
          LEFT JOIN usuarios u ON u.id = a.cadastrado_por
-         WHERE a.id = ?
+         WHERE a.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $aluno = $stmt->fetch();
 
     return $aluno ?: null;
 }
 
-function cpfEmUso(string $cpfFormatado, ?int $ignorarId = null): bool
+// Unicidade por academia: o mesmo CPF pode existir em outra academia.
+function cpfEmUso(string $cpfFormatado, int $academiaId, ?int $ignorarId = null): bool
 {
     $pdo = getConexao();
 
     if ($ignorarId !== null) {
-        $stmt = $pdo->prepare('SELECT id FROM alunos WHERE cpf = ? AND id <> ? LIMIT 1');
-        $stmt->execute([$cpfFormatado, $ignorarId]);
+        $stmt = $pdo->prepare('SELECT id FROM alunos WHERE cpf = ? AND academia_id = ? AND id <> ? LIMIT 1');
+        $stmt->execute([$cpfFormatado, $academiaId, $ignorarId]);
     } else {
-        $stmt = $pdo->prepare('SELECT id FROM alunos WHERE cpf = ? LIMIT 1');
-        $stmt->execute([$cpfFormatado]);
+        $stmt = $pdo->prepare('SELECT id FROM alunos WHERE cpf = ? AND academia_id = ? LIMIT 1');
+        $stmt->execute([$cpfFormatado, $academiaId]);
     }
 
     return (bool) $stmt->fetch();
@@ -143,7 +148,7 @@ function validarDadosAluno(string $nome, string $cpfDigitos, string $email, stri
     return $erros;
 }
 
-function criarAluno(array $dados, int $usuarioId): array
+function criarAluno(int $academiaId, array $dados, int $usuarioId): array
 {
     $nome = trim($dados['nome_completo'] ?? '');
     $cpfDigitos = normalizarCpf($dados['cpf'] ?? '');
@@ -163,17 +168,18 @@ function criarAluno(array $dados, int $usuarioId): array
 
     $cpfFormatado = formatarCpf($cpfDigitos);
 
-    if (cpfEmUso($cpfFormatado)) {
+    if (cpfEmUso($cpfFormatado, $academiaId)) {
         return ['sucesso' => false, 'erros' => ['Já existe um aluno cadastrado com este CPF.']];
     }
 
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'INSERT INTO alunos
-            (nome_completo, cpf, telefone, email, data_nascimento, endereco, contato_emergencia_nome, contato_emergencia_telefone, status, observacoes, cadastrado_por)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            (academia_id, nome_completo, cpf, telefone, email, data_nascimento, endereco, contato_emergencia_nome, contato_emergencia_telefone, status, observacoes, cadastrado_por)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([
+        $academiaId,
         $nome,
         $cpfFormatado,
         $telefone !== '' ? $telefone : null,
@@ -192,9 +198,9 @@ function criarAluno(array $dados, int $usuarioId): array
 
 // Nao altera cadastrado_por (preserva quem originalmente cadastrou o aluno)
 // nem o status (alterado apenas via alternarStatusAluno).
-function atualizarAluno(int $id, array $dados): array
+function atualizarAluno(int $id, int $academiaId, array $dados): array
 {
-    $alunoExistente = buscarAlunoPorId($id);
+    $alunoExistente = buscarAlunoPorId($id, $academiaId);
     if (!$alunoExistente) {
         return ['sucesso' => false, 'erros' => ['Aluno não encontrado.']];
     }
@@ -217,7 +223,7 @@ function atualizarAluno(int $id, array $dados): array
 
     $cpfFormatado = formatarCpf($cpfDigitos);
 
-    if (cpfEmUso($cpfFormatado, $id)) {
+    if (cpfEmUso($cpfFormatado, $academiaId, $id)) {
         return ['sucesso' => false, 'erros' => ['Já existe um aluno cadastrado com este CPF.']];
     }
 
@@ -226,7 +232,7 @@ function atualizarAluno(int $id, array $dados): array
         'UPDATE alunos SET
             nome_completo = ?, cpf = ?, telefone = ?, email = ?, data_nascimento = ?,
             endereco = ?, contato_emergencia_nome = ?, contato_emergencia_telefone = ?, observacoes = ?
-         WHERE id = ?'
+         WHERE id = ? AND academia_id = ?'
     );
     $stmt->execute([
         $nome,
@@ -239,14 +245,15 @@ function atualizarAluno(int $id, array $dados): array
         $contatoTelefone !== '' ? $contatoTelefone : null,
         $observacoes !== '' ? $observacoes : null,
         $id,
+        $academiaId,
     ]);
 
     return ['sucesso' => true, 'mensagem' => 'Aluno atualizado com sucesso.'];
 }
 
-function alternarStatusAluno(int $id): array
+function alternarStatusAluno(int $id, int $academiaId): array
 {
-    $aluno = buscarAlunoPorId($id);
+    $aluno = buscarAlunoPorId($id, $academiaId);
     if (!$aluno) {
         return ['sucesso' => false, 'mensagem' => 'Aluno não encontrado.'];
     }
@@ -254,8 +261,8 @@ function alternarStatusAluno(int $id): array
     $novoStatus = $aluno['status'] === 'ativo' ? 'inativo' : 'ativo';
 
     $pdo = getConexao();
-    $stmt = $pdo->prepare('UPDATE alunos SET status = ? WHERE id = ?');
-    $stmt->execute([$novoStatus, $id]);
+    $stmt = $pdo->prepare('UPDATE alunos SET status = ? WHERE id = ? AND academia_id = ?');
+    $stmt->execute([$novoStatus, $id, $academiaId]);
 
     return ['sucesso' => true, 'mensagem' => "Aluno {$aluno['nome_completo']} agora está {$novoStatus}."];
 }

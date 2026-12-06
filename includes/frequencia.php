@@ -10,26 +10,30 @@ require_once __DIR__ . '/alunos.php';
 // consulta liberada aos tres perfis, registro de entrada restrito a
 // admin/recepcionista (instrutor nao pode registrar
 // entrada). Registros nao sao excluidos nem alterados automaticamente.
+//
+// Multi-academia: frequencia herda a academia pelo aluno
+// (frequencia -> alunos.academia_id).
 
-function listarFrequenciaDoAluno(int $alunoId): array
+function listarFrequenciaDoAluno(int $alunoId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'SELECT f.id, f.aluno_id, f.data_hora_entrada, f.observacoes,
                 u.nome AS registrado_por_nome
          FROM frequencia f
+         JOIN alunos a ON a.id = f.aluno_id
          LEFT JOIN usuarios u ON u.id = f.registrado_por
-         WHERE f.aluno_id = ?
+         WHERE f.aluno_id = ? AND a.academia_id = ?
          ORDER BY f.data_hora_entrada DESC, f.id DESC'
     );
-    $stmt->execute([$alunoId]);
+    $stmt->execute([$alunoId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
 // Consulta geral (todos os alunos), com filtros opcionais por aluno e por
 // periodo (intervalo de datas sobre data_hora_entrada).
-function listarFrequenciaGeral(?int $alunoId, ?string $dataInicio, ?string $dataFim): array
+function listarFrequenciaGeral(int $academiaId, ?int $alunoId, ?string $dataInicio, ?string $dataFim): array
 {
     $sql = 'SELECT f.id, f.aluno_id, f.data_hora_entrada, f.observacoes,
                    a.nome_completo AS aluno_nome,
@@ -37,8 +41,8 @@ function listarFrequenciaGeral(?int $alunoId, ?string $dataInicio, ?string $data
             FROM frequencia f
             JOIN alunos a ON a.id = f.aluno_id
             LEFT JOIN usuarios u ON u.id = f.registrado_por
-            WHERE 1 = 1';
-    $params = [];
+            WHERE a.academia_id = ?';
+    $params = [$academiaId];
 
     if ($alunoId !== null) {
         $sql .= ' AND f.aluno_id = ?';
@@ -64,7 +68,7 @@ function listarFrequenciaGeral(?int $alunoId, ?string $dataInicio, ?string $data
     return $stmt->fetchAll();
 }
 
-function buscarFrequenciaPorId(int $id): ?array
+function buscarFrequenciaPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -74,10 +78,10 @@ function buscarFrequenciaPorId(int $id): ?array
          FROM frequencia f
          JOIN alunos a ON a.id = f.aluno_id
          LEFT JOIN usuarios u ON u.id = f.registrado_por
-         WHERE f.id = ?
+         WHERE f.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $registro = $stmt->fetch();
 
     return $registro ?: null;
@@ -98,9 +102,9 @@ function validarDataHoraEntrada(string $dataHoraEntrada): array
     return $erros;
 }
 
-function registrarEntrada(int $alunoId, int $usuarioId, array $dados): array
+function registrarEntrada(int $alunoId, int $academiaId, int $usuarioId, array $dados): array
 {
-    $aluno = buscarAlunoPorId($alunoId);
+    $aluno = buscarAlunoPorId($alunoId, $academiaId);
     if (!$aluno) {
         return ['sucesso' => false, 'erros' => ['Aluno não encontrado.']];
     }
@@ -133,4 +137,27 @@ function registrarEntrada(int $alunoId, int $usuarioId, array $dados): array
     ]);
 
     return ['sucesso' => true, 'mensagem' => 'Entrada registrada com sucesso.', 'id' => (int) $pdo->lastInsertId()];
+}
+
+// Resumo de frequencia para a ficha do aluno: data/hora da ultima entrada
+// e quantidade de entradas no mes atual e no mes anterior.
+function resumoFrequenciaDoAluno(int $alunoId, int $academiaId): array
+{
+    $pdo = getConexao();
+    $stmt = $pdo->prepare(
+        "SELECT MAX(f.data_hora_entrada) AS ultima_entrada,
+                COALESCE(SUM(DATE_FORMAT(f.data_hora_entrada, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')), 0) AS mes_atual,
+                COALESCE(SUM(DATE_FORMAT(f.data_hora_entrada, '%Y-%m') = DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m')), 0) AS mes_anterior
+         FROM frequencia f
+         JOIN alunos a ON a.id = f.aluno_id
+         WHERE f.aluno_id = ? AND a.academia_id = ?"
+    );
+    $stmt->execute([$alunoId, $academiaId]);
+    $linha = $stmt->fetch();
+
+    return [
+        'ultima_entrada' => $linha['ultima_entrada'] ?? null,
+        'mes_atual' => (int) ($linha['mes_atual'] ?? 0),
+        'mes_anterior' => (int) ($linha['mes_anterior'] ?? 0),
+    ];
 }

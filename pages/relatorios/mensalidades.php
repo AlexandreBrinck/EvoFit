@@ -8,6 +8,8 @@ require_once __DIR__ . '/../../includes/alunos.php';
 // mensalidades/index.php).
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $alunoId = isset($_GET['aluno_id']) && $_GET['aluno_id'] !== '' ? (int) $_GET['aluno_id'] : null;
@@ -30,7 +32,7 @@ $resumoStatus = ['em_dia' => 0, 'pendente' => 0, 'vencida' => 0, 'cancelada' => 
 $erroCarregamento = null;
 
 try {
-    $alunos = listarAlunos(null, null);
+    $alunos = listarAlunos($academiaId, null, null);
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos para filtro: ' . $e->getMessage());
     $alunos = [];
@@ -38,7 +40,7 @@ try {
 
 if (empty($erros)) {
     try {
-        $mensalidades = relatorioMensalidades($alunoId, $statusFiltro !== '' ? $statusFiltro : null, $competenciaInicio, $competenciaFim);
+        $mensalidades = relatorioMensalidades($academiaId, $alunoId, $statusFiltro !== '' ? $statusFiltro : null, $competenciaInicio, $competenciaFim);
         $resumoStatus = resumoStatusMensalidades($mensalidades);
     } catch (Throwable $e) {
         error_log('Erro ao gerar relatorio de mensalidades: ' . $e->getMessage());
@@ -151,9 +153,9 @@ iniciarLayout('Relatório de Mensalidades', $usuarioLogado, 'relatorios', 'conte
                 <tr>
                     <td><?= htmlspecialchars($m['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($m['plano_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars(substr($m['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
-                    <td><?= htmlspecialchars($m['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><span class="badge <?= classeBadgeMensalidade($m['status']) ?>"><?= rotuloMensalidade($m['status']) ?></span></td>
                 </tr>
             <?php endforeach; ?>

@@ -9,6 +9,8 @@ require_once __DIR__ . '/../../includes/relatorios.php'; // validarIntervaloData
 // de frequencia/geral.php).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $alunoFiltro = isset($_GET['aluno_id']) && $_GET['aluno_id'] !== '' ? (int) $_GET['aluno_id'] : null;
@@ -22,7 +24,7 @@ $resumo = ['total_registros' => 0, 'total_alunos' => 0];
 $erroCarregamento = null;
 
 try {
-    $alunos = listarAlunos(null, null);
+    $alunos = listarAlunos($academiaId, null, null);
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos para filtro: ' . $e->getMessage());
     $alunos = [];
@@ -33,7 +35,7 @@ if (empty($erros)) {
         // listarFrequenciaGeral() ja existe em includes/frequencia.php e
         // usada por pages/frequencia/geral.php - reaproveitada aqui sem
         // alteracoes (mesmos filtros: aluno + periodo).
-        $registros = listarFrequenciaGeral($alunoFiltro, $dataInicio !== '' ? $dataInicio : null, $dataFim !== '' ? $dataFim : null);
+        $registros = listarFrequenciaGeral($academiaId, $alunoFiltro, $dataInicio !== '' ? $dataInicio : null, $dataFim !== '' ? $dataFim : null);
         $resumo = contarRegistrosEAlunosDistintos($registros);
     } catch (Throwable $e) {
         error_log('Erro ao gerar relatorio de frequencia: ' . $e->getMessage());
@@ -122,7 +124,7 @@ iniciarLayout('Relatório de Frequência', $usuarioLogado, 'relatorios', 'conteu
             <?php foreach ($registros as $r): ?>
                 <tr>
                     <td><?= htmlspecialchars($r['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($r['data_hora_entrada'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarDataHora($r['data_hora_entrada']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= $r['registrado_por_nome'] ? htmlspecialchars($r['registrado_por_nome'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
                 </tr>
             <?php endforeach; ?>

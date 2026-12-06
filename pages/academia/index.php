@@ -86,12 +86,13 @@ iniciarLayout('Minha academia', $usuarioLogado, 'academia');
             </div>
             <div>
                 <div class="campo-label">Cliente desde</div>
-                <div class="campo-valor"><?= htmlspecialchars(date('d/m/Y', strtotime($academia['data_cadastro'])), ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarData($academia['data_cadastro']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
         </div>
     </div>
 
     <form method="POST" action="/evfit/pages/academia/index.php" class="form-cadastro largo form-grid" novalidate>
+        <?= campoCsrf() ?>
         <div class="campo-grid campo-largo">
             <label for="nome">Nome da academia *</label>
             <input type="text" id="nome" name="nome" required maxlength="150"

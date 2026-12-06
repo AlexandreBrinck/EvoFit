@@ -5,6 +5,8 @@ require_once __DIR__ . '/../../includes/exercicios.php';
 
 exigirPerfil(['admin', 'instrutor']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $erros = [];
@@ -16,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = criarExercicio($valores);
+        $resultado = criarExercicio($academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao criar exercicio: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o exercício. Tente novamente mais tarde.']];
@@ -47,6 +49,7 @@ iniciarLayout('Novo exercício', $usuarioLogado, 'exercicios');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/exercicios/novo.php" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <label for="nome">Nome do exercício *</label>
         <input type="text" id="nome" name="nome" required placeholder="Ex: Supino reto"
                value="<?= htmlspecialchars($valores['nome'], ENT_QUOTES, 'UTF-8') ?>">

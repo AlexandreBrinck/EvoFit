@@ -8,11 +8,13 @@ require_once __DIR__ . '/../../includes/frequencia.php';
 // NAO pode registrar entrada).
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $alunoIdPreSelecionado = isset($_GET['aluno_id']) ? (int) $_GET['aluno_id'] : 0;
 
 try {
-    $alunosAtivos = listarAlunos(null, 'ativo');
+    $alunosAtivos = listarAlunos($academiaId, null, 'ativo');
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos: ' . $e->getMessage());
     $alunosAtivos = [];
@@ -36,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erros[] = 'Selecione um aluno.';
     } else {
         try {
-            $resultado = registrarEntrada($alunoIdSelecionado, (int) $usuarioLogado['id'], $valores);
+            $resultado = registrarEntrada($alunoIdSelecionado, $academiaId, (int) $usuarioLogado['id'], $valores);
         } catch (Throwable $e) {
             error_log('Erro ao registrar entrada: ' . $e->getMessage());
             $resultado = ['sucesso' => false, 'erros' => ['Erro ao registrar a entrada. Tente novamente mais tarde.']];
@@ -68,6 +70,7 @@ iniciarLayout('Registrar entrada', $usuarioLogado, 'frequencia');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/frequencia/nova.php" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <label for="aluno_id">Aluno *</label>
         <select id="aluno_id" name="aluno_id" required>
             <option value="">Selecione...</option>

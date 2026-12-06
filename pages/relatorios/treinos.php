@@ -11,6 +11,8 @@ require_once __DIR__ . '/../../includes/treinos.php'; // classeBadgeTreino(), ro
 // historico (reutiliza apenas consultas novas, de leitura).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 
 $alunoId = isset($_GET['aluno_id']) && $_GET['aluno_id'] !== '' ? (int) $_GET['aluno_id'] : null;
@@ -24,7 +26,7 @@ $treinos = [];
 $erroCarregamento = null;
 
 try {
-    $alunos = listarAlunos(null, null);
+    $alunos = listarAlunos($academiaId, null, null);
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos para filtro: ' . $e->getMessage());
     $alunos = [];
@@ -32,7 +34,7 @@ try {
 
 if (empty($erros)) {
     try {
-        $treinos = relatorioTreinos($alunoId, $statusFiltro !== '' ? $statusFiltro : null, $dataInicio, $dataFim);
+        $treinos = relatorioTreinos($academiaId, $alunoId, $statusFiltro !== '' ? $statusFiltro : null, $dataInicio, $dataFim);
     } catch (Throwable $e) {
         error_log('Erro ao gerar relatorio de treinos: ' . $e->getMessage());
         $erroCarregamento = 'Não foi possível carregar o relatório. Tente novamente mais tarde.';
@@ -125,7 +127,7 @@ iniciarLayout('Relatório de Treinos', $usuarioLogado, 'relatorios', 'conteudo c
                     <td><?= htmlspecialchars($t['instrutor_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><span class="badge <?= classeBadgeTreino($t['status']) ?>"><?= rotuloTreino($t['status']) ?></span></td>
                     <td><?= (int) $t['total_exercicios'] ?></td>
-                    <td><?= htmlspecialchars($t['data_criacao'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarDataHora($t['data_criacao']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="acoes">
                         <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Ver</a>
                     </td>

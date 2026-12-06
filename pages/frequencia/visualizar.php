@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../includes/frequencia.php';
 // Consulta de frequencia e liberada aos tres perfis.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $registro = buscarFrequenciaPorId($id);
+    $registro = buscarFrequenciaPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar registro de frequência: ' . $e->getMessage());
     http_response_code(500);
@@ -41,7 +43,7 @@ iniciarLayout('Frequência de ' . $registro['aluno_nome'], $usuarioLogado, 'freq
             </div>
             <div>
                 <div class="campo-label">Data</div>
-                <div class="campo-valor"><?= htmlspecialchars($dataParte, ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarData($dataParte), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div>
                 <div class="campo-label">Horário</div>

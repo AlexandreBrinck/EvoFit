@@ -6,6 +6,8 @@ require_once __DIR__ . '/../../includes/alunos.php';
 // Todos os perfis podem consultar alunos.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'recepcionista'], true);
 
@@ -13,7 +15,7 @@ $busca = trim($_GET['busca'] ?? '');
 $statusFiltro = $_GET['status'] ?? '';
 
 try {
-    $alunos = listarAlunos($busca !== '' ? $busca : null, $statusFiltro !== '' ? $statusFiltro : null);
+    $alunos = listarAlunos($academiaId, $busca !== '' ? $busca : null, $statusFiltro !== '' ? $statusFiltro : null);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos: ' . $e->getMessage());
@@ -102,13 +104,14 @@ iniciarLayout('Alunos', $usuarioLogado, 'alunos', 'conteudo conteudo-larga');
                             <?= $a['status'] === 'ativo' ? 'Ativo' : 'Inativo' ?>
                         </span>
                     </td>
-                    <td><?= htmlspecialchars(substr($a['data_cadastro'], 0, 10), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($a['data_cadastro']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="acoes">
                         <a href="/evfit/pages/alunos/visualizar.php?id=<?= (int) $a['id'] ?>" class="link-acao">Ver</a>
                         <?php if ($podeGerenciar): ?>
                             <a href="/evfit/pages/alunos/editar.php?id=<?= (int) $a['id'] ?>" class="link-acao">Editar</a>
                             <form method="POST" action="/evfit/pages/alunos/status.php" class="form-inline"
                                   data-confirmar data-mensagem="<?= htmlspecialchars(($a['status'] === 'ativo' ? 'Inativar' : 'Ativar') . ' este aluno?', ENT_QUOTES, 'UTF-8') ?>">
+                                <?= campoCsrf() ?>
                                 <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
                                 <button type="submit" class="link-acao link-acao-botao">
                                     <?= $a['status'] === 'ativo' ? 'Inativar' : 'Ativar' ?>

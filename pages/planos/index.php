@@ -7,11 +7,13 @@ require_once __DIR__ . '/../../includes/planos.php';
 // apenas consulta; admin/recepcionista gerenciam).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'recepcionista'], true);
 
 try {
-    $planos = listarPlanos();
+    $planos = listarPlanos($academiaId);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao listar planos: ' . $e->getMessage());
@@ -72,6 +74,7 @@ iniciarLayout('Planos', $usuarioLogado, 'planos', 'conteudo conteudo-larga');
                             <a href="/evfit/pages/planos/editar.php?id=<?= (int) $p['id'] ?>" class="link-acao">Editar</a>
                             <form method="POST" action="/evfit/pages/planos/status.php" class="form-inline"
                                   data-confirmar data-mensagem="<?= htmlspecialchars(($p['status'] === 'ativo' ? 'Inativar' : 'Ativar') . ' este plano?', ENT_QUOTES, 'UTF-8') ?>">
+                                <?= campoCsrf() ?>
                                 <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
                                 <button type="submit" class="link-acao link-acao-botao">
                                     <?= $p['status'] === 'ativo' ? 'Inativar' : 'Ativar' ?>

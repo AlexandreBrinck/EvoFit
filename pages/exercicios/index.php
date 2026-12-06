@@ -4,13 +4,16 @@ require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/exercicios.php';
 
 // Catalogo de exercicios: gerenciamento restrito a admin/instrutor
-// (recepcionista nao possui permissao sobre este modulo).
+// (recepcionista nao possui
+// permissao sobre este modulo).
 exigirPerfil(['admin', 'instrutor']);
+
+$academiaId = academiaAtualId();
 
 $usuarioLogado = usuarioAtual();
 
 try {
-    $exercicios = listarExercicios();
+    $exercicios = listarExercicios($academiaId);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao listar exercicios: ' . $e->getMessage());

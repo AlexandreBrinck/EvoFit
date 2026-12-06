@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../includes/planos.php';
 // Apenas admin e recepcionista editam planos.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $id = isset($_GET['id']) ? (int) $_GET['id'] : (isset($_POST['id']) ? (int) $_POST['id'] : 0);
 
 try {
-    $plano = buscarPlanoPorId($id);
+    $plano = buscarPlanoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar plano: ' . $e->getMessage());
     http_response_code(500);
@@ -36,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $resultado = atualizarPlano($id, $valores);
+        $resultado = atualizarPlano($id, $academiaId, $valores);
     } catch (Throwable $e) {
         error_log('Erro ao atualizar plano: ' . $e->getMessage());
         $resultado = ['sucesso' => false, 'erros' => ['Erro ao salvar o plano. Tente novamente mais tarde.']];
@@ -67,6 +69,7 @@ iniciarLayout('Editar plano', $usuarioLogado, 'planos');
     <?php endif; ?>
 
     <form method="POST" action="/evfit/pages/planos/editar.php?id=<?= (int) $id ?>" class="form-cadastro" novalidate>
+        <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <label for="nome">Nome do plano *</label>

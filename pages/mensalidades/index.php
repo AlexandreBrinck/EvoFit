@@ -6,11 +6,13 @@ require_once __DIR__ . '/../../includes/mensalidades.php';
 // Financeiro e visivel apenas a admin/recepcionista.
 exigirPerfil(['admin', 'recepcionista']);
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $statusFiltro = $_GET['status'] ?? '';
 
 try {
-    $mensalidades = listarMensalidades(null, $statusFiltro !== '' ? $statusFiltro : null);
+    $mensalidades = listarMensalidades($academiaId, null, $statusFiltro !== '' ? $statusFiltro : null);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao listar mensalidades: ' . $e->getMessage());
@@ -86,8 +88,8 @@ iniciarLayout('Mensalidades', $usuarioLogado, 'mensalidades', 'conteudo conteudo
                 <tr>
                     <td><?= htmlspecialchars($m['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($m['plano_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars(substr($m['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($m['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
                     <td>
                         <span class="badge <?= classeBadgeMensalidade($m['status']) ?>"><?= rotuloMensalidade($m['status']) ?></span>

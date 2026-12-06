@@ -6,12 +6,14 @@ require_once __DIR__ . '/../../includes/treinos.php';
 // Consulta de treinos e liberada aos tres perfis.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeGerenciar = in_array($usuarioLogado['perfil'], ['admin', 'instrutor'], true);
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 try {
-    $treino = buscarTreinoPorId($id);
+    $treino = buscarTreinoPorId($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao buscar treino: ' . $e->getMessage());
     http_response_code(500);
@@ -24,7 +26,7 @@ if (!$treino) {
 }
 
 try {
-    $exerciciosDoTreino = listarExerciciosDoTreino($id);
+    $exerciciosDoTreino = listarExerciciosDoTreino($id, $academiaId);
 } catch (Throwable $e) {
     error_log('Erro ao listar exercicios do treino: ' . $e->getMessage());
     $exerciciosDoTreino = [];
@@ -62,7 +64,7 @@ iniciarLayout($treino['nome'], $usuarioLogado, 'treinos', 'conteudo conteudo-lar
             </div>
             <div>
                 <div class="campo-label">Criado em</div>
-                <div class="campo-valor"><?= htmlspecialchars($treino['data_criacao'], ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="campo-valor"><?= htmlspecialchars(formatarDataHora($treino['data_criacao']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
         </div>
 

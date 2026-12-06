@@ -7,6 +7,8 @@ require_once __DIR__ . '/../../includes/frequencia.php';
 // Consulta geral de frequencia e liberada aos tres perfis.
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuarioLogado = usuarioAtual();
 $podeRegistrar = in_array($usuarioLogado['perfil'], ['admin', 'recepcionista'], true);
 
@@ -15,14 +17,14 @@ $dataInicio = trim($_GET['data_inicio'] ?? '');
 $dataFim = trim($_GET['data_fim'] ?? '');
 
 try {
-    $alunos = listarAlunos(null, null);
+    $alunos = listarAlunos($academiaId, null, null);
 } catch (Throwable $e) {
     error_log('Erro ao listar alunos: ' . $e->getMessage());
     $alunos = [];
 }
 
 try {
-    $registros = listarFrequenciaGeral($alunoFiltro, $dataInicio !== '' ? $dataInicio : null, $dataFim !== '' ? $dataFim : null);
+    $registros = listarFrequenciaGeral($academiaId, $alunoFiltro, $dataInicio !== '' ? $dataInicio : null, $dataFim !== '' ? $dataFim : null);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao listar frequência: ' . $e->getMessage());
@@ -106,7 +108,7 @@ iniciarLayout('Frequência', $usuarioLogado, 'frequencia', 'conteudo conteudo-la
                 <?php [$dataParte, $horaParte] = explode(' ', $f['data_hora_entrada']); ?>
                 <tr>
                     <td><?= htmlspecialchars($f['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($dataParte, ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars(formatarData($dataParte), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars(substr($horaParte, 0, 5), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($f['registrado_por_nome'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($f['observacoes'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>

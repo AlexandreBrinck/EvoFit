@@ -10,18 +10,20 @@ require_once __DIR__ . '/../includes/alertas.php';
 // (nenhuma estrutura de permissao nova foi criada para esta pagina).
 exigirLogin();
 
+$academiaId = academiaAtualId();
+
 $usuario = usuarioAtual();
 $podeVerFinanceiro = in_array($usuario['perfil'], ['admin', 'recepcionista'], true);
 $podeGerenciarExercicios = in_array($usuario['perfil'], ['admin', 'instrutor'], true);
 
 try {
-    $alunosPorStatus = contarAlunosPorStatus();
-    $treinosAtivos = contarTreinosAtivos();
-    $totalAvaliacoes = contarAvaliacoesFisicas();
-    $frequenciaNoMes = contarFrequenciaNoMesAtual();
-    $frequenciaRecente = listarFrequenciaRecente();
-    $treinosRecentes = listarTreinosRecentes();
-    $avaliacoesRecentes = listarAvaliacoesRecentes();
+    $alunosPorStatus = contarAlunosPorStatus($academiaId);
+    $treinosAtivos = contarTreinosAtivos($academiaId);
+    $totalAvaliacoes = contarAvaliacoesFisicas($academiaId);
+    $frequenciaNoMes = contarFrequenciaNoMesAtual($academiaId);
+    $frequenciaRecente = listarFrequenciaRecente($academiaId);
+    $treinosRecentes = listarTreinosRecentes($academiaId);
+    $avaliacoesRecentes = listarAvaliacoesRecentes($academiaId);
     $erroCarregamento = null;
 } catch (Throwable $e) {
     error_log('Erro ao carregar indicadores do dashboard: ' . $e->getMessage());
@@ -38,17 +40,16 @@ try {
 // Tendencias reais - comparam o mes atual com o mes anterior
 // usando as mesmas tabelas ja consultadas acima. Se a consulta falhar,
 // o selo de tendencia simplesmente nao aparece (calcularVariacaoPercentual
-// retorna null quando nao ha base de comparacao) - nunca um numero
-// inventado.
+// retorna null quando nao ha base de comparacao).
 $novosAlunosMes = 0;
 $variacaoNovosAlunos = null;
 $variacaoFrequencia = null;
 try {
-    $novosAlunosMes = contarNovosAlunosNoMes('atual');
-    $novosAlunosMesAnterior = contarNovosAlunosNoMes('anterior');
+    $novosAlunosMes = contarNovosAlunosNoMes($academiaId, 'atual');
+    $novosAlunosMesAnterior = contarNovosAlunosNoMes($academiaId, 'anterior');
     $variacaoNovosAlunos = calcularVariacaoPercentual((float) $novosAlunosMes, (float) $novosAlunosMesAnterior);
 
-    $frequenciaMesAnterior = contarFrequenciaNoMesAnterior();
+    $frequenciaMesAnterior = contarFrequenciaNoMesAnterior($academiaId);
     $variacaoFrequencia = calcularVariacaoPercentual((float) $frequenciaNoMes, (float) $frequenciaMesAnterior);
 } catch (Throwable $e) {
     error_log('Erro ao carregar tendencias do dashboard: ' . $e->getMessage());
@@ -57,7 +58,7 @@ try {
 // Mensalidades pendentes continuam no card Financeiro (informacao unica,
 // nao duplicada em nenhum outro lugar do Dashboard). "Vencidas" NAO entra
 // mais aqui - esta disponivel apenas na secao Alertas logo abaixo, para
-// eliminar a duplicacao visual entre as secoes sem remover
+// evitar duplicacao visual sem remover
 // nenhuma informacao (o numero continua acessivel, so que em um unico
 // lugar).
 $mensalidadesPendentes = 0;
@@ -67,10 +68,10 @@ $variacaoValorRecebido = null;
 
 if ($podeVerFinanceiro) {
     try {
-        $mensalidadesPendentes = contarMensalidadesPorStatus()['pendente'];
-        $valorRecebidoMes = valorRecebidoNoMesAtual();
-        $alertasFinanceiros = listarAlertasFinanceiros();
-        $variacaoValorRecebido = calcularVariacaoPercentual($valorRecebidoMes, valorRecebidoNoMesAnterior());
+        $mensalidadesPendentes = contarMensalidadesPorStatus($academiaId)['pendente'];
+        $valorRecebidoMes = valorRecebidoNoMesAtual($academiaId);
+        $alertasFinanceiros = listarAlertasFinanceiros($academiaId);
+        $variacaoValorRecebido = calcularVariacaoPercentual($valorRecebidoMes, valorRecebidoNoMesAnterior($academiaId));
     } catch (Throwable $e) {
         error_log('Erro ao carregar indicadores financeiros do dashboard: ' . $e->getMessage());
         $erroCarregamento = 'Não foi possível carregar todos os indicadores do dashboard. Tente novamente mais tarde.';
@@ -86,10 +87,10 @@ $referenciaMesAtual = date('m/Y');
 // (mesmo padrao $podeVerFinanceiro usado no restante desta pagina).
 $resumoAlertas = ['vencidas' => 0, 'proximas' => 0, 'treinos_sem_exercicios' => 0];
 try {
-    $resumoAlertas['treinos_sem_exercicios'] = count(buscarTreinosAtivosSemExercicios());
+    $resumoAlertas['treinos_sem_exercicios'] = count(buscarTreinosAtivosSemExercicios($academiaId));
     if ($podeVerFinanceiro) {
-        $resumoAlertas['vencidas'] = count(buscarMensalidadesVencidas());
-        $resumoAlertas['proximas'] = count(buscarMensalidadesProximasVencimento());
+        $resumoAlertas['vencidas'] = count(buscarMensalidadesVencidas($academiaId));
+        $resumoAlertas['proximas'] = count(buscarMensalidadesProximasVencimento($academiaId));
     }
 } catch (Throwable $e) {
     error_log('Erro ao carregar resumo de alertas do dashboard: ' . $e->getMessage());
@@ -97,6 +98,8 @@ try {
 
 $mensagemSucesso = $_SESSION['flash_sucesso'] ?? null;
 unset($_SESSION['flash_sucesso']);
+$mensagemErro = $_SESSION['flash_erro'] ?? null;
+unset($_SESSION['flash_erro']);
 
 iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
 ?>
@@ -107,6 +110,9 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
 
     <?php if ($mensagemSucesso): ?>
         <div class="alerta alerta-sucesso"><?= htmlspecialchars($mensagemSucesso, ENT_QUOTES, 'UTF-8') ?></div>
+    <?php endif; ?>
+    <?php if ($mensagemErro): ?>
+        <div class="alerta alerta-erro"><?= htmlspecialchars($mensagemErro, ENT_QUOTES, 'UTF-8') ?></div>
     <?php endif; ?>
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>
@@ -314,9 +320,9 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
                 <?php foreach ($alertasFinanceiros as $al): ?>
                     <tr>
                         <td><?= htmlspecialchars($al['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars(substr($al['competencia'], 0, 7), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(formatarCompetencia($al['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>R$ <?= number_format((float) $al['valor'], 2, ',', '.') ?></td>
-                        <td><?= htmlspecialchars($al['data_vencimento'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(formatarData($al['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><span class="badge <?= classeBadgeMensalidade($al['status']) ?>"><?= rotuloMensalidade($al['status']) ?></span></td>
                         <td class="acoes">
                             <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $al['id'] ?>" class="link-acao">Ver</a>
@@ -348,7 +354,7 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
                 <?php foreach ($frequenciaRecente as $f): ?>
                     <tr>
                         <td><?= htmlspecialchars($f['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($f['data_hora_entrada'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(formatarDataHora($f['data_hora_entrada']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= $f['registrado_por_nome'] ? htmlspecialchars($f['registrado_por_nome'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -380,7 +386,7 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
                         <td><?= htmlspecialchars($t['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($t['instrutor_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><span class="badge <?= $t['status'] === 'ativo' ? 'badge-ativo' : 'badge-neutro' ?>"><?= $t['status'] === 'ativo' ? 'Ativo' : 'Encerrado' ?></span></td>
-                        <td><?= htmlspecialchars($t['data_criacao'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(formatarDataHora($t['data_criacao']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="acoes">
                             <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Ver</a>
                         </td>
@@ -412,7 +418,7 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
                 <?php foreach ($avaliacoesRecentes as $av): ?>
                     <tr>
                         <td><?= htmlspecialchars($av['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($av['data_avaliacao'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(formatarData($av['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= number_format((float) $av['peso'], 2, ',', '.') ?> kg</td>
                         <td><?= number_format((float) $av['altura'], 2, ',', '.') ?> m</td>
                         <td><?= $av['percentual_gordura'] !== null ? number_format((float) $av['percentual_gordura'], 2, ',', '.') . '%' : '-' ?></td>

@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/alunos.php'; // buscarAlunoPorId()
+require_once __DIR__ . '/planos.php'; // buscarPlanoPorId()
 
 // Associacao de plano ao aluno.
 // Um aluno possui no maximo um aluno_plano com status 'ativo' por vez;
@@ -8,41 +10,46 @@ require_once __DIR__ . '/../config/database.php';
 // historico (mesmo padrao usado no modulo de treinos).
 // Controle de acesso: admin e recepcionista (instrutor nao
 // possui nenhuma permissao financeira).
+//
+// aluno_planos nao tem academia_id: a academia vem do aluno
+// (aluno_planos -> alunos.academia_id). Toda consulta faz esse JOIN.
 
-function listarPlanosDoAluno(int $alunoId): array
+function listarPlanosDoAluno(int $alunoId, int $academiaId): array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'SELECT ap.id, ap.aluno_id, ap.plano_id, ap.data_inicio, ap.data_fim, ap.status,
                 p.nome AS plano_nome, p.valor AS plano_valor, p.duracao_dias AS plano_duracao_dias
          FROM aluno_planos ap
+         JOIN alunos a ON a.id = ap.aluno_id
          JOIN planos p ON p.id = ap.plano_id
-         WHERE ap.aluno_id = ?
+         WHERE ap.aluno_id = ? AND a.academia_id = ?
          ORDER BY ap.data_inicio DESC'
     );
-    $stmt->execute([$alunoId]);
+    $stmt->execute([$alunoId, $academiaId]);
 
     return $stmt->fetchAll();
 }
 
-function buscarAlunoPlanoAtivo(int $alunoId): ?array
+function buscarAlunoPlanoAtivo(int $alunoId, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'SELECT ap.id, ap.aluno_id, ap.plano_id, ap.data_inicio, ap.data_fim, ap.status,
                 p.nome AS plano_nome, p.valor AS plano_valor, p.duracao_dias AS plano_duracao_dias, p.status AS plano_status
          FROM aluno_planos ap
+         JOIN alunos a ON a.id = ap.aluno_id
          JOIN planos p ON p.id = ap.plano_id
-         WHERE ap.aluno_id = ? AND ap.status = "ativo"
+         WHERE ap.aluno_id = ? AND a.academia_id = ? AND ap.status = "ativo"
          LIMIT 1'
     );
-    $stmt->execute([$alunoId]);
+    $stmt->execute([$alunoId, $academiaId]);
     $registro = $stmt->fetch();
 
     return $registro ?: null;
 }
 
-function buscarAlunoPlanoPorId(int $id): ?array
+function buscarAlunoPlanoPorId(int $id, int $academiaId): ?array
 {
     $pdo = getConexao();
     $stmt = $pdo->prepare(
@@ -52,10 +59,10 @@ function buscarAlunoPlanoPorId(int $id): ?array
          FROM aluno_planos ap
          JOIN alunos a ON a.id = ap.aluno_id
          JOIN planos p ON p.id = ap.plano_id
-         WHERE ap.id = ?
+         WHERE ap.id = ? AND a.academia_id = ?
          LIMIT 1'
     );
-    $stmt->execute([$id]);
+    $stmt->execute([$id, $academiaId]);
     $registro = $stmt->fetch();
 
     return $registro ?: null;
@@ -79,18 +86,19 @@ function validarAssociacaoPlano(int $planoId, string $dataInicio): array
 
 // Encerra o aluno_plano ativo atual (se houver) e cria uma nova
 // associacao ativa - preserva o historico em vez de sobrescrever.
-function associarPlano(int $alunoId, int $planoId, string $dataInicio): array
+// O aluno e o plano precisam pertencer a academia informada.
+function associarPlano(int $alunoId, int $academiaId, int $planoId, string $dataInicio): array
 {
+    if (!buscarAlunoPorId($alunoId, $academiaId)) {
+        return ['sucesso' => false, 'erros' => ['Aluno não encontrado.']];
+    }
+
     $erros = validarAssociacaoPlano($planoId, $dataInicio);
     if (!empty($erros)) {
         return ['sucesso' => false, 'erros' => $erros];
     }
 
-    $pdo = getConexao();
-
-    $stmtPlano = $pdo->prepare('SELECT id, status FROM planos WHERE id = ? LIMIT 1');
-    $stmtPlano->execute([$planoId]);
-    $plano = $stmtPlano->fetch();
+    $plano = buscarPlanoPorId($planoId, $academiaId);
 
     if (!$plano) {
         return ['sucesso' => false, 'erros' => ['Plano não encontrado.']];
@@ -100,9 +108,10 @@ function associarPlano(int $alunoId, int $planoId, string $dataInicio): array
         return ['sucesso' => false, 'erros' => ['Não é possível associar um plano inativo.']];
     }
 
+    $pdo = getConexao();
     $pdo->beginTransaction();
     try {
-        $ativoAtual = buscarAlunoPlanoAtivo($alunoId);
+        $ativoAtual = buscarAlunoPlanoAtivo($alunoId, $academiaId);
         if ($ativoAtual) {
             $stmtEncerra = $pdo->prepare("UPDATE aluno_planos SET status = 'encerrado', data_fim = ? WHERE id = ?");
             $stmtEncerra->execute([$dataInicio, $ativoAtual['id']]);
