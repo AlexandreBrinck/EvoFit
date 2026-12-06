@@ -952,11 +952,17 @@ button.sidebar-sair {
 /* ============================================================
    Acoes de tabela / links
    ============================================================ */
+/* A celula de acoes precisa continuar sendo uma celula de tabela.
+   Com display: flex o <td> deixa de esticar ate a altura da linha,
+   e a borda de baixo dele fica mais alta que a das outras colunas.
+   O espaco entre os links vem de margem, nao de gap. */
 .acoes {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
     white-space: nowrap;
+    vertical-align: middle;
+}
+
+.acoes > * + * {
+    margin-left: var(--sp-3);
 }
 
 .link-acao {
