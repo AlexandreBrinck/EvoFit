@@ -12,6 +12,10 @@ exigirLogin();
 
 $academiaId = academiaAtualId();
 
+// Mantem as cobrancas dos planos em dia antes de calcular os indicadores
+// (geracao automatica de mensalidades, idempotente).
+executarGeracaoAutomatica($academiaId);
+
 $usuario = usuarioAtual();
 $podeVerFinanceiro = in_array($usuario['perfil'], ['admin', 'recepcionista'], true);
 $podeGerenciarExercicios = in_array($usuario['perfil'], ['admin', 'instrutor'], true);
@@ -40,7 +44,8 @@ try {
 // Tendencias reais - comparam o mes atual com o mes anterior
 // usando as mesmas tabelas ja consultadas acima. Se a consulta falhar,
 // o selo de tendencia simplesmente nao aparece (calcularVariacaoPercentual
-// retorna null quando nao ha base de comparacao).
+// retorna null quando nao ha base de comparacao) - nunca um numero
+// inventado.
 $novosAlunosMes = 0;
 $variacaoNovosAlunos = null;
 $variacaoFrequencia = null;
@@ -58,7 +63,7 @@ try {
 // Mensalidades pendentes continuam no card Financeiro (informacao unica,
 // nao duplicada em nenhum outro lugar do Dashboard). "Vencidas" NAO entra
 // mais aqui - esta disponivel apenas na secao Alertas logo abaixo, para
-// evitar duplicacao visual sem remover
+// evitar a mesma informacao em dois lugares sem remover
 // nenhuma informacao (o numero continua acessivel, so que em um unico
 // lugar).
 $mensalidadesPendentes = 0;
@@ -311,6 +316,7 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
                     <th>Aluno</th>
                     <th>Competência</th>
                     <th>Valor</th>
+                    <th>Saldo em aberto</th>
                     <th>Vencimento</th>
                     <th>Status</th>
                     <th>Ações</th>
@@ -322,6 +328,7 @@ iniciarLayout('Dashboard', $usuario, 'dashboard', 'conteudo conteudo-larga');
                         <td><?= htmlspecialchars($al['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars(formatarCompetencia($al['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>R$ <?= number_format((float) $al['valor'], 2, ',', '.') ?></td>
+                        <td><?= formatarMoeda(saldoEmAbertoMensalidade($al)) ?></td>
                         <td><?= htmlspecialchars(formatarData($al['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><span class="badge <?= classeBadgeMensalidade($al['status']) ?>"><?= rotuloMensalidade($al['status']) ?></span></td>
                         <td class="acoes">

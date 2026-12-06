@@ -8,8 +8,9 @@ require_once __DIR__ . '/../../includes/treinos.php';
 require_once __DIR__ . '/../../includes/avaliacoes.php';
 require_once __DIR__ . '/../../includes/frequencia.php';
 
-// Ficha do aluno. Todos os perfis podem consultar os dados do aluno;
-// o card financeiro aparece apenas para admin e recepcionista, mesma regra do modulo financeiro.
+// Ficha do aluno. Todos os perfis podem consultar os dados do aluno
+//; o card financeiro aparece apenas para admin e
+// recepcionista, mesma regra do modulo financeiro.
 exigirLogin();
 
 $academiaId = academiaAtualId();

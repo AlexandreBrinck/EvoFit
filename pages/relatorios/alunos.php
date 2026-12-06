@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/alunos.php';
 require_once __DIR__ . '/../../includes/dashboard.php'; // reutiliza contarAlunosPorStatus()
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Consulta de alunos e liberada aos tres perfis (mesma regra de
 // alunos/index.php).
@@ -25,12 +26,34 @@ try {
     $erroCarregamento = 'Não foi possível carregar o relatório. Tente novamente mais tarde.';
 }
 
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Nome ou CPF' => $busca,
+    'Status' => $statusFiltro === 'ativo' ? 'Ativos' : ($statusFiltro === 'inativo' ? 'Inativos' : null),
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && $erroCarregamento === null) {
+    try {
+        $linhas = array_map(fn ($a) => [
+            csvTexto($a['nome_completo']), $a['cpf'], csvTexto($a['telefone']), csvTexto($a['email']),
+            csvData($a['data_nascimento']), $a['status'] === 'ativo' ? 'Ativo' : 'Inativo', csvData($a['data_cadastro']),
+        ], $alunos);
+        enviarCsv('alunos', ['Nome', 'CPF', 'Telefone', 'E-mail', 'Data de nascimento', 'Status', 'Data de cadastro'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de alunos: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
+}
+
 iniciarLayout('Relatório de Alunos', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório de Alunos</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório de Alunos', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>

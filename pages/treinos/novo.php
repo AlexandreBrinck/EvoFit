@@ -4,8 +4,8 @@ require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/alunos.php';
 require_once __DIR__ . '/../../includes/treinos.php';
 
-// Apenas admin e instrutor cadastram treinos (recepcionista
-// apenas consulta).
+// Apenas admin e instrutor cadastram treinos
+// (recepcionista apenas consulta).
 exigirPerfil(['admin', 'instrutor']);
 
 $academiaId = academiaAtualId();

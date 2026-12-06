@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/relatorios.php';
 require_once __DIR__ . '/../../includes/pagamentos.php'; // FORMAS_PAGAMENTO_VALIDAS
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Financeiro e visivel apenas a admin/recepcionista (mesma regra de
 // pagamentos/index.php).
@@ -33,12 +34,36 @@ if (empty($erros)) {
     }
 }
 
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Período' => descreverPeriodo($dataInicio, $dataFim),
+    'Forma de pagamento' => $formaPagamento,
+    'Aluno contém' => $alunoBusca,
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
+    try {
+        $registros = relatorioPagamentos($academiaId, $dataInicio, $dataFim, $formaPagamento !== '' ? $formaPagamento : null, $alunoBusca !== '' ? $alunoBusca : null, LIMITE_EXPORTACAO_CSV);
+        $linhas = array_map(fn ($p) => [
+            csvTexto($p['aluno_nome']), formatarCompetencia($p['competencia']), csvData($p['data_pagamento']), csvNumero($p['valor_pago']),
+            $p['forma_pagamento'], csvTexto($p['registrado_por_nome']), csvTexto($p['observacoes']),
+        ], $registros);
+        enviarCsv('pagamentos', ['Aluno', 'Competência', 'Data do pagamento', 'Valor pago (R$)', 'Forma de pagamento', 'Registrado por', 'Observações'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de pagamentos: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
+}
+
 iniciarLayout('Relatório de Pagamentos', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório de Pagamentos</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório de Pagamentos', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>
@@ -59,7 +84,7 @@ iniciarLayout('Relatório de Pagamentos', $usuarioLogado, 'relatorios', 'conteud
             <div class="stat-rotulo">Total recebido no período filtrado (<?= count($pagamentos) ?> pagamentos)</div>
         </div>
     </div>
-    <p class="nota">Período e demais filtros aplicados sobre <strong>pagamentos.data_pagamento</strong> (data em que o valor foi efetivamente recebido).</p>
+    <p class="nota">Período e demais filtros aplicados sobre a <strong>data do pagamento</strong> (data em que o valor foi efetivamente recebido).</p>
 
     <form method="GET" action="/evfit/pages/relatorios/pagamentos.php" class="form-busca">
         <div class="campo">
@@ -113,7 +138,7 @@ iniciarLayout('Relatório de Pagamentos', $usuarioLogado, 'relatorios', 'conteud
                 <th>Forma</th>
                 <th>Registrado por</th>
                 <th>Observações</th>
-                <th>Ações</th>
+                <th class="acoes">Ações</th>
             </tr>
             </thead>
             <tbody>
@@ -136,6 +161,6 @@ iniciarLayout('Relatório de Pagamentos', $usuarioLogado, 'relatorios', 'conteud
     </div>
     <?php endif; ?>
     <?php if (count($pagamentos) >= LIMITE_RELATORIO): ?>
-        <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais recentes que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico.</p>
+        <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais recentes que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico. A exportação em CSV inclui até <?= number_format(LIMITE_EXPORTACAO_CSV, 0, ',', '.') ?> registros.</p>'
     <?php endif; ?>
 <?php finalizarLayout(); ?>

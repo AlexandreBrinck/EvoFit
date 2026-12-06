@@ -3,10 +3,11 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/alunos.php';
 require_once __DIR__ . '/../../includes/avaliacoes.php';
+require_once __DIR__ . '/../../includes/grafico_evolucao.php';
 
 // Consulta de avaliacoes e liberada aos tres perfis.
 // Cadastro/edicao ficam restritos a admin e instrutor (recepcionista
-// apenas consulta).
+// "apenas consulta").
 exigirLogin();
 
 $academiaId = academiaAtualId();
@@ -49,6 +50,19 @@ if ($avaliacaoAtual) {
     } catch (Throwable $e) {
         error_log('Erro ao carregar medidas das avaliações: ' . $e->getMessage());
     }
+}
+
+// Grafico de evolucao: todas as avaliacoes, um indicador por vez.
+$indicadores = indicadoresEvolucao();
+$indicadorSelecionado = (string) ($_GET['indicador'] ?? 'peso');
+if (!isset($indicadores[$indicadorSelecionado])) {
+    $indicadorSelecionado = 'peso';
+}
+try {
+    $series = seriesEvolucaoDoAluno($alunoId, $academiaId);
+} catch (Throwable $e) {
+    error_log('Erro ao carregar series de evolucao: ' . $e->getMessage());
+    $series = null;
 }
 
 $mensagemSucesso = $_SESSION['flash_sucesso'] ?? null;
@@ -107,6 +121,81 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
             <p class="nota">Este aluno ainda não possui avaliações registradas.</p>
         <?php endif; ?>
     </div>
+
+    <section class="detalhes-card grafico-card" style="margin-top:16px;">
+        <div class="grafico-cabecalho">
+            <h3>Evolução</h3>
+            <?php if (count($historico) >= 2 && $series !== null): ?>
+                <form method="GET" action="/evfit/pages/avaliacoes/index.php" class="form-indicador" data-grafico-seletor>
+                    <input type="hidden" name="aluno_id" value="<?= (int) $alunoId ?>">
+                    <label for="indicador">Indicador</label>
+                    <select id="indicador" name="indicador">
+                        <?php foreach ($indicadores as $chave => $ind): ?>
+                            <option value="<?= $chave ?>" <?= $chave === $indicadorSelecionado ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($ind['rotulo'] . ($ind['unidade'] !== '' ? ' (' . $ind['unidade'] . ')' : ''), ENT_QUOTES, 'UTF-8') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn-secundario so-sem-js">Ver</button>
+                </form>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($series === null): ?>
+            <p class="nota">Não foi possível carregar o gráfico de evolução.</p>
+        <?php elseif (count($historico) === 0): ?>
+            <p class="nota">Nenhuma avaliação registrada ainda. O gráfico de evolução aparece a partir da segunda avaliação.</p>
+        <?php elseif (count($historico) === 1): ?>
+            <p class="nota">Apenas uma avaliação registrada (<?= htmlspecialchars(formatarData($historico[0]['data_avaliacao']), ENT_QUOTES, 'UTF-8') ?>). O gráfico de evolução aparece a partir da segunda avaliação.</p>
+        <?php else: ?>
+            <?php foreach ($indicadores as $chave => $ind): ?>
+                <?php $pontos = $series[$chave]; ?>
+                <div class="grafico-painel" data-grafico-painel="<?= $chave ?>" <?= $chave === $indicadorSelecionado ? '' : 'hidden' ?>>
+                    <h4 class="grafico-titulo">
+                        <?= htmlspecialchars($ind['rotulo'] . ($ind['unidade'] !== '' ? ' (' . $ind['unidade'] . ')' : ''), ENT_QUOTES, 'UTF-8') ?>
+                    </h4>
+                    <?php if (count($pontos) < 2): ?>
+                        <p class="nota">
+                            <?= count($pontos) === 0 ? 'Este indicador ainda não foi medido em nenhuma avaliação.' : 'Este indicador foi medido em apenas uma avaliação (' . htmlspecialchars(formatarData($pontos[0]['data']), ENT_QUOTES, 'UTF-8') . ': ' . htmlspecialchars(formatarValorIndicador($pontos[0]['valor'], $ind), ENT_QUOTES, 'UTF-8') . '). O gráfico aparece a partir da segunda medição.' ?>
+                        </p>
+                    <?php else: ?>
+                        <?php
+                        $primeiro = $pontos[0];
+                        $ultimo = end($pontos);
+                        $variacao = round($ultimo['valor'] - $primeiro['valor'], 2);
+                        ?>
+                        <p class="grafico-resumo">
+                            <?= count($pontos) ?> medições, de <?= htmlspecialchars(formatarData($primeiro['data']), ENT_QUOTES, 'UTF-8') ?>
+                            a <?= htmlspecialchars(formatarData($ultimo['data']), ENT_QUOTES, 'UTF-8') ?> &middot;
+                            variação no período: <strong><?= $variacao > 0 ? '+' : '' ?><?= htmlspecialchars(formatarValorIndicador($variacao, $ind), ENT_QUOTES, 'UTF-8') ?></strong>
+                        </p>
+                        <div class="grafico-area">
+                            <?= svgGraficoEvolucao($pontos, $ind, 720, 280, 'grafico-svg grafico-svg-largo') ?>
+                            <?= svgGraficoEvolucao($pontos, $ind, 360, 240, 'grafico-svg grafico-svg-compacto') ?>
+                            <div class="grafico-dica" hidden>
+                                <strong class="grafico-dica-valor"></strong>
+                                <span class="grafico-dica-data"></span>
+                            </div>
+                        </div>
+                        <details class="grafico-valores">
+                            <summary>Ver os valores em tabela</summary>
+                            <table class="tabela">
+                                <thead><tr><th>Data</th><th><?= htmlspecialchars($ind['rotulo'], ENT_QUOTES, 'UTF-8') ?></th></tr></thead>
+                                <tbody>
+                                <?php foreach ($pontos as $ponto): ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars(formatarData($ponto['data']), ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= htmlspecialchars(formatarValorIndicador($ponto['valor'], $ind), ENT_QUOTES, 'UTF-8') ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </details>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </section>
 
     <?php if ($avaliacaoAtual && $avaliacaoAnterior): ?>
     <div class="detalhes-card" style="margin-top:16px;">
@@ -193,4 +282,4 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
         </table>
     </div>
     <?php endif; ?>
-<?php finalizarLayout(); ?>
+<?php finalizarLayout(['grafico_evolucao.js']); ?>

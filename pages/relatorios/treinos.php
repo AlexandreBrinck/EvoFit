@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/relatorios.php';
 require_once __DIR__ . '/../../includes/alunos.php';
 require_once __DIR__ . '/../../includes/treinos.php'; // classeBadgeTreino(), rotuloTreino()
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Consulta de treinos e liberada aos tres perfis (mesma regra de
 // treinos/index.php). Este relatorio e somente
@@ -41,12 +42,36 @@ if (empty($erros)) {
     }
 }
 
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Aluno' => nomeNaLista($alunos, $alunoId, 'nome_completo'),
+    'Status' => $statusFiltro !== '' ? rotuloTreino($statusFiltro) : null,
+    'Criados' => descreverPeriodo($dataInicio, $dataFim),
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
+    try {
+        $registros = relatorioTreinos($academiaId, $alunoId, $statusFiltro !== '' ? $statusFiltro : null, $dataInicio, $dataFim, null, LIMITE_EXPORTACAO_CSV);
+        $linhas = array_map(fn ($t) => [
+            csvTexto($t['nome']), csvTexto($t['objetivo']), csvTexto($t['aluno_nome']), csvTexto($t['instrutor_nome']),
+            rotuloTreino($t['status']), (int) $t['total_exercicios'], csvDataHora($t['data_criacao']),
+        ], $registros);
+        enviarCsv('treinos', ['Treino', 'Objetivo', 'Aluno', 'Instrutor', 'Status', 'Exercícios', 'Criado em'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de treinos: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
+}
+
 iniciarLayout('Relatório de Treinos', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório de Treinos</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório de Treinos', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>
@@ -116,7 +141,7 @@ iniciarLayout('Relatório de Treinos', $usuarioLogado, 'relatorios', 'conteudo c
                 <th>Status</th>
                 <th>Exercícios</th>
                 <th>Criado em</th>
-                <th>Ações</th>
+                <th class="acoes">Ações</th>
             </tr>
             </thead>
             <tbody>
@@ -138,6 +163,6 @@ iniciarLayout('Relatório de Treinos', $usuarioLogado, 'relatorios', 'conteudo c
     </div>
     <?php endif; ?>
     <?php if (count($treinos) >= LIMITE_RELATORIO): ?>
-        <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais recentes que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico.</p>
+        <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais recentes que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico. A exportação em CSV inclui até <?= number_format(LIMITE_EXPORTACAO_CSV, 0, ',', '.') ?> registros.</p>'
     <?php endif; ?>
 <?php finalizarLayout(); ?>

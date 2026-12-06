@@ -35,22 +35,40 @@ try {
 }
 
 $valorRestante = round((float) $mensalidade['valor'] - $totalPago, 2);
+$cancelada = $mensalidade['status'] === 'cancelada';
+$podePagar = !$cancelada && $valorRestante > 0;
+// So mensalidade sem nenhum pagamento pode ser cancelada.
+$podeCancelar = !$cancelada && $totalPago <= 0;
 
 $mensagemSucesso = $_SESSION['flash_sucesso'] ?? null;
 unset($_SESSION['flash_sucesso']);
+$mensagemErro = $_SESSION['flash_erro'] ?? null;
+unset($_SESSION['flash_erro']);
 
 iniciarLayout('Mensalidade', $usuarioLogado, 'mensalidades');
 ?>
     <a href="/evfit/pages/mensalidades/index.php" class="link-acao">&larr; Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Mensalidade - <?= htmlspecialchars(formatarCompetencia($mensalidade['competencia']), ENT_QUOTES, 'UTF-8') ?></h2>
-        <?php if ($valorRestante > 0): ?>
+        <?php if ($podePagar): ?>
             <a href="/evfit/pages/pagamentos/novo.php?mensalidade_id=<?= (int) $mensalidade['id'] ?>" class="btn-primario">Registrar pagamento</a>
         <?php endif; ?>
     </div>
 
     <?php if ($mensagemSucesso): ?>
         <div class="alerta alerta-sucesso"><?= htmlspecialchars($mensagemSucesso, ENT_QUOTES, 'UTF-8') ?></div>
+    <?php endif; ?>
+    <?php if ($mensagemErro): ?>
+        <div class="alerta alerta-erro"><?= htmlspecialchars($mensagemErro, ENT_QUOTES, 'UTF-8') ?></div>
+    <?php endif; ?>
+
+    <?php if ($cancelada): ?>
+        <div class="alerta alerta-aviso">
+            <strong>Mensalidade cancelada</strong>
+            em <?= htmlspecialchars(formatarDataHora($mensalidade['data_cancelamento']), ENT_QUOTES, 'UTF-8') ?>
+            por <?= htmlspecialchars($mensalidade['cancelado_por_nome'] ?? '-', ENT_QUOTES, 'UTF-8') ?>.
+            Motivo: <?= htmlspecialchars($mensalidade['motivo_cancelamento'] ?? '-', ENT_QUOTES, 'UTF-8') ?>
+        </div>
     <?php endif; ?>
 
     <div class="detalhes-card">
@@ -86,15 +104,41 @@ iniciarLayout('Mensalidade', $usuarioLogado, 'mensalidades');
                 <div class="campo-valor"><?= htmlspecialchars(formatarDataHora($mensalidade['data_criacao']), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div>
+                <div class="campo-label">Origem</div>
+                <div class="campo-valor">
+                    <?= htmlspecialchars(origemMensalidade($mensalidade), ENT_QUOTES, 'UTF-8') ?>
+                    <?php if (!empty($mensalidade['ciclo_inicio'])): ?>
+                        (ciclo iniciado em <?= htmlspecialchars(formatarData($mensalidade['ciclo_inicio']), ENT_QUOTES, 'UTF-8') ?>)
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div>
                 <div class="campo-label">Valor pago</div>
                 <div class="campo-valor">R$ <?= number_format($totalPago, 2, ',', '.') ?></div>
             </div>
             <div>
-                <div class="campo-label">Valor restante</div>
-                <div class="campo-valor">R$ <?= number_format(max($valorRestante, 0), 2, ',', '.') ?></div>
+                <div class="campo-label">Saldo em aberto</div>
+                <div class="campo-valor"><?= $cancelada ? 'R$ 0,00 (cancelada)' : formatarMoeda(max($valorRestante, 0)) ?></div>
             </div>
         </div>
     </div>
+
+    <?php if ($podeCancelar): ?>
+        <div class="detalhes-card" style="margin-top:16px;">
+            <h3 style="margin-top:0;">Cancelar mensalidade</h3>
+            <p class="nota">Use quando a cobrança não deve mais ser feita (por exemplo, lançada por engano). A mensalidade cancelada deixa de aparecer nos alertas e na inadimplência, não aceita pagamento e o ciclo não é gerado de novo.</p>
+            <form method="POST" action="/evfit/pages/mensalidades/cancelar.php" class="form-cadastro"
+                  data-confirmar data-mensagem="Cancelar esta mensalidade? Esta ação não pode ser desfeita.">
+                <?= campoCsrf() ?>
+                <input type="hidden" name="id" value="<?= (int) $mensalidade['id'] ?>">
+                <label for="motivo_cancelamento">Motivo do cancelamento *</label>
+                <textarea id="motivo_cancelamento" name="motivo_cancelamento" rows="2" required maxlength="<?= MOTIVO_CANCELAMENTO_MAXIMO ?>"></textarea>
+                <div class="acoes-form">
+                    <button type="submit" class="btn-perigo">Cancelar mensalidade</button>
+                </div>
+            </form>
+        </div>
+    <?php endif; ?>
 
     <div class="tabela-wrapper" style="margin-top:16px;">
         <h3>Pagamentos registrados</h3>

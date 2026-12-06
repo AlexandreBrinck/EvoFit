@@ -8,8 +8,8 @@ require_once __DIR__ . '/planos.php'; // buscarPlanoPorId()
 // Um aluno possui no maximo um aluno_plano com status 'ativo' por vez;
 // trocar de plano encerra o anterior e cria um novo, preservando o
 // historico (mesmo padrao usado no modulo de treinos).
-// Controle de acesso: admin e recepcionista (instrutor nao
-// possui nenhuma permissao financeira).
+// Controle de acesso: admin e recepcionista (instrutor nao possui
+// nenhuma permissao financeira).
 //
 // aluno_planos nao tem academia_id: a academia vem do aluno
 // (aluno_planos -> alunos.academia_id). Toda consulta faz esse JOIN.

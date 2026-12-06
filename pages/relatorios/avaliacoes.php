@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/relatorios.php';
 require_once __DIR__ . '/../../includes/alunos.php';
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Consulta de avaliacoes e liberada aos tres perfis (mesma regra de
 // avaliacoes/index.php).
@@ -38,12 +39,32 @@ if (empty($erros)) {
 }
 
 // Agrupamento apenas para exibicao (a consulta ja vem ordenada por aluno
-// e depois por data crescente, para mostrar a evolucao
-// cronologica). Nenhuma logica de calculo e feita aqui.
+// e depois por data crescente, em ordem cronologica). Nenhuma logica de calculo e feita aqui.
 $porAluno = [];
 foreach ($avaliacoes as $av) {
     $porAluno[$av['aluno_id']]['nome'] = $av['aluno_nome'];
     $porAluno[$av['aluno_id']]['itens'][] = $av;
+}
+
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Aluno' => nomeNaLista($alunos, $alunoId, 'nome_completo'),
+    'Período' => descreverPeriodo($dataInicio, $dataFim),
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
+    try {
+        $registros = relatorioAvaliacoes($academiaId, $alunoId, $dataInicio, $dataFim, 'aluno', LIMITE_EXPORTACAO_CSV);
+        $linhas = array_map(fn ($av) => [
+            csvTexto($av['aluno_nome']), csvData($av['data_avaliacao']), csvNumero($av['peso']), csvNumero($av['altura']),
+            csvNumero($av['imc']), csvNumero($av['percentual_gordura']), csvTexto($av['avaliador_nome']),
+        ], $registros);
+        enviarCsv('avaliacoes', ['Aluno', 'Data', 'Peso (kg)', 'Altura (m)', 'IMC', '% de gordura', 'Avaliador'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de avaliacoes: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
 }
 
 iniciarLayout('Relatório de Avaliações', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
@@ -51,7 +72,9 @@ iniciarLayout('Relatório de Avaliações', $usuarioLogado, 'relatorios', 'conte
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório de Avaliações / Evolução</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório de Avaliações / Evolução', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>
@@ -110,7 +133,7 @@ iniciarLayout('Relatório de Avaliações', $usuarioLogado, 'relatorios', 'conte
                         <th>Altura</th>
                         <th>% Gordura</th>
                         <th>IMC</th>
-                        <th>Ações</th>
+                        <th class="acoes">Ações</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -131,7 +154,7 @@ iniciarLayout('Relatório de Avaliações', $usuarioLogado, 'relatorios', 'conte
             </div>
         <?php endforeach; ?>
         <?php if (count($avaliacoes) >= LIMITE_RELATORIO): ?>
-            <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais antigos que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico.</p>
+            <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais antigos que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico. A exportação em CSV inclui até <?= number_format(LIMITE_EXPORTACAO_CSV, 0, ',', '.') ?> registros.</p>'
         <?php endif; ?>
     <?php endif; ?>
 <?php finalizarLayout(); ?>

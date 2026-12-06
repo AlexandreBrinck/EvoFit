@@ -2,10 +2,11 @@
 
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/relatorios.php';
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Financeiro e visivel apenas a admin/recepcionista (mesma regra de
-// mensalidades/index.php e pagamentos/index.php;
-// instrutor nao possui nenhuma permissao financeira).
+// mensalidades/index.php e pagamentos/index.php; instrutor nao possui
+// nenhuma permissao financeira).
 exigirPerfil(['admin', 'recepcionista']);
 
 $academiaId = academiaAtualId();
@@ -49,12 +50,36 @@ if (empty($erros)) {
     $erroCarregamento = null;
 }
 
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Período' => descreverPeriodo($dataInicio, $dataFim) . ($periodoPadrao ? ' (mês atual)' : ''),
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
+    try {
+        $linhas = [];
+        foreach ([
+            ['Previsto (vencimento no período)', 'previsto'], ['Recebido (pagamentos no período)', 'recebido'],
+            ['Em dia', 'em_dia'], ['Pendente', 'pendente'], ['Vencido', 'vencido'], ['Cancelado', 'cancelado'],
+        ] as [$rotulo, $chave]) {
+            $linhas[] = [$rotulo, (int) $resumo[$chave . '_qtd'], csvNumero($resumo[$chave . '_total'])];
+        }
+        enviarCsv('financeiro', ['Indicador', 'Quantidade', 'Valor (R$)'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de financeiro: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
+}
+
 iniciarLayout('Relatório Financeiro', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório Financeiro</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório Financeiro', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>

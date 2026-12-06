@@ -43,7 +43,9 @@ $valores = [
     'observacoes' => '',
 ];
 
-if ($valorRestante > 0 && $_SERVER['REQUEST_METHOD'] === 'POST') {
+$cancelada = $mensalidade['status'] === 'cancelada';
+
+if (!$cancelada && $valorRestante > 0 && $_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (array_keys($valores) as $campo) {
         $valores[$campo] = $_POST[$campo] ?? '';
     }
@@ -86,7 +88,10 @@ iniciarLayout('Registrar pagamento', $usuarioLogado, 'pagamentos');
         </div>
     <?php endif; ?>
 
-    <?php if ($valorRestante <= 0): ?>
+    <?php if ($cancelada): ?>
+        <div class="alerta alerta-aviso">Esta mensalidade está cancelada e não aceita pagamentos.</div>
+        <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $mensalidadeId ?>" class="link-acao">Voltar para a mensalidade</a>
+    <?php elseif ($valorRestante <= 0): ?>
         <div class="alerta alerta-sucesso">Esta mensalidade já está totalmente paga.</div>
         <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $mensalidadeId ?>" class="link-acao">Voltar para a mensalidade</a>
     <?php else: ?>

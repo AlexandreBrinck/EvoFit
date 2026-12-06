@@ -4,8 +4,8 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/mensalidades.php'; // reutiliza atualizarMensalidadesVencidas()
 
 // Consultas do dashboard gerencial.
-// Cada indicador reflete dados reais das tabelas ja existentes - nenhuma
-// tabela exclusiva do dashboard. Controle de acesso as SECOES
+// Cada indicador e calculado com dados reais das tabelas existentes.
+// Controle de acesso as SECOES
 // (financeiro, etc.) e feito na propria home.php, reaproveitando as mesmas
 // regras de perfil ja usadas pelos modulos correspondentes.
 //
@@ -14,9 +14,14 @@ require_once __DIR__ . '/mensalidades.php'; // reutiliza atualizarMensalidadesVe
 
 // Saudacao da Home - baseada no horario do servidor, sem
 // nenhum dado fixo/fictício.
-function saudacaoPorHorario(): string
+// Madrugada (00h-04h59) conta como "Boa noite".
+function saudacaoPorHorario(?int $hora = null): string
 {
-    $hora = (int) date('G');
+    $hora ??= (int) date('G');
+
+    if ($hora < 5) {
+        return 'Boa noite';
+    }
 
     if ($hora < 12) {
         return 'Bom dia';
@@ -185,7 +190,8 @@ function contarFrequenciaNoMesAnterior(int $academiaId): int
 }
 
 // Novos alunos cadastrados no mes atual ou anterior (usa alunos.data_cadastro,
-// ja existente). Base do card "Novos alunos" e de sua variacao percentual.
+// ja existente). Base do card "Novos alunos" e de sua variacao percentual
+//.
 function contarNovosAlunosNoMes(int $academiaId, string $referencia = 'atual'): int
 {
     $pdo = getConexao();
@@ -210,6 +216,7 @@ function listarAlertasFinanceiros(int $academiaId, int $limite = 8): array
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         "SELECT m.id, m.valor, m.competencia, m.data_vencimento, m.status,
+                " . SQL_TOTAL_PAGO_MENSALIDADE . " AS total_pago,
                 a.nome_completo AS aluno_nome
          FROM mensalidades m
          JOIN aluno_planos ap ON ap.id = m.aluno_plano_id

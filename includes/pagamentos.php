@@ -6,13 +6,13 @@ require_once __DIR__ . '/planos.php'; // reutiliza parseValorMonetario()
 require_once __DIR__ . '/alertas.php'; // DIAS_ALERTA_VENCIMENTO_PROXIMO
 
 // Modulo de pagamentos.
-// Controle de acesso: admin e recepcionista (instrutor nao
-// possui nenhuma permissao financeira).
+// Controle de acesso: admin e recepcionista (instrutor nao possui
+// nenhuma permissao financeira).
 //
 // Suporta pagamentos parciais: uma mensalidade pode ter varias linhas
 // em `pagamentos` (schema.sql); a soma delas determina se foi quitada.
-// Edicao/exclusao de pagamento, notificacoes e gateway ficam para uma
-// proxima etapa - aqui o pagamento e somente registrado e consultado.
+// Pagamentos sao apenas registrados e consultados: nao ha edicao nem
+// exclusao.
 //
 // Multi-academia: pagamentos herdam a academia pela mensalidade
 // (pagamentos -> mensalidades -> aluno_planos -> alunos.academia_id).
@@ -168,11 +168,10 @@ function registrarPagamento(int $mensalidadeId, int $academiaId, array $dados, i
         ]);
         $novoId = (int) $pdo->lastInsertId();
 
-        $novoTotalPago = round($totalPago + $valorPago, 2);
-        $novoStatus = $novoTotalPago >= $valorMensalidade ? 'em_dia' : 'pendente';
-
-        $stmtStatus = $pdo->prepare('UPDATE mensalidades SET status = ? WHERE id = ?');
-        $stmtStatus->execute([$novoStatus, $mensalidadeId]);
+        // Mesma regra da atualizacao em lote (includes/mensalidades.php):
+        // quitada -> em_dia; parcial e vencida -> continua vencida;
+        // parcial e no prazo -> pendente.
+        recalcularStatusMensalidades($mensalidadeId);
 
         $pdo->commit();
     } catch (Throwable $e) {
@@ -192,6 +191,7 @@ function registrarPagamento(int $mensalidadeId, int $academiaId, array $dados, i
 // [
 //   'vencidas' => int, 'pendentes' => int,
 //   'saldo_aberto' => float (soma de valor - pago das mensalidades em aberto),
+//   'saldo_vencido' => float (a mesma soma, so das vencidas),
 //   'proxima' => array|null (a em aberto de vencimento mais antigo, com
 //                'pago', 'saldo' e 'dias_para_vencer'),
 // ]
@@ -202,7 +202,7 @@ function resumoFinanceiroDoAluno(int $alunoId, int $academiaId): array
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         "SELECT m.id, m.valor, m.competencia, m.data_vencimento, m.status,
-                COALESCE((SELECT SUM(pg.valor_pago) FROM pagamentos pg WHERE pg.mensalidade_id = m.id), 0) AS pago,
+                " . SQL_TOTAL_PAGO_MENSALIDADE . " AS pago,
                 DATEDIFF(m.data_vencimento, CURDATE()) AS dias_para_vencer
          FROM mensalidades m
          JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
@@ -212,7 +212,7 @@ function resumoFinanceiroDoAluno(int $alunoId, int $academiaId): array
     );
     $stmt->execute([$alunoId, $academiaId]);
 
-    $resumo = ['vencidas' => 0, 'pendentes' => 0, 'saldo_aberto' => 0.0, 'proxima' => null];
+    $resumo = ['vencidas' => 0, 'pendentes' => 0, 'saldo_aberto' => 0.0, 'saldo_vencido' => 0.0, 'proxima' => null];
 
     foreach ($stmt->fetchAll() as $m) {
         $m['pago'] = round((float) $m['pago'], 2);
@@ -221,6 +221,9 @@ function resumoFinanceiroDoAluno(int $alunoId, int $academiaId): array
 
         $resumo[$m['status'] === 'vencida' ? 'vencidas' : 'pendentes']++;
         $resumo['saldo_aberto'] = round($resumo['saldo_aberto'] + $m['saldo'], 2);
+        if ($m['status'] === 'vencida') {
+            $resumo['saldo_vencido'] = round($resumo['saldo_vencido'] + $m['saldo'], 2);
+        }
         $resumo['proxima'] ??= $m;
     }
 

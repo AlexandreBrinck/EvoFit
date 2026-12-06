@@ -3,9 +3,14 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/alunos.php';
 require_once __DIR__ . '/../../includes/frequencia.php';
+require_once __DIR__ . '/../../includes/pagamentos.php'; // resumoFinanceiroDoAluno()
 
-// Apenas admin e recepcionista registram entrada (instrutor
-// NAO pode registrar entrada).
+// Apenas admin e recepcionista registram entrada
+// (instrutor nao registra entrada).
+// Regras (validadas no backend, em registrarEntrada()): aluno inativo nao
+// registra entrada; uma segunda entrada no mesmo dia so e gravada com a
+// confirmacao "Registrar mesmo assim". Mensalidade vencida gera apenas um
+// aviso, sem bloquear.
 exigirPerfil(['admin', 'recepcionista']);
 
 $academiaId = academiaAtualId();
@@ -21,6 +26,7 @@ try {
 }
 
 $erros = [];
+$entradasNoDia = [];
 $valores = [
     'aluno_id' => $alunoIdPreSelecionado > 0 ? (string) $alunoIdPreSelecionado : '',
     'data_hora_entrada' => date('Y-m-d\TH:i'),
@@ -37,8 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($alunoIdSelecionado <= 0) {
         $erros[] = 'Selecione um aluno.';
     } else {
+        $confirmarDuplicada = ($_POST['confirmar_duplicada'] ?? '') === '1';
+
         try {
-            $resultado = registrarEntrada($alunoIdSelecionado, $academiaId, (int) $usuarioLogado['id'], $valores);
+            $resultado = registrarEntrada($alunoIdSelecionado, $academiaId, (int) $usuarioLogado['id'], $valores, $confirmarDuplicada);
         } catch (Throwable $e) {
             error_log('Erro ao registrar entrada: ' . $e->getMessage());
             $resultado = ['sucesso' => false, 'erros' => ['Erro ao registrar a entrada. Tente novamente mais tarde.']];
@@ -46,11 +54,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($resultado['sucesso']) {
             $_SESSION['flash_sucesso'] = $resultado['mensagem'];
+
+            // Aviso (sem bloquear) de mensalidade vencida.
+            try {
+                $financeiro = resumoFinanceiroDoAluno($alunoIdSelecionado, $academiaId);
+                if ($financeiro['vencidas'] > 0) {
+                    $_SESSION['flash_aviso'] = 'Atenção: este aluno tem ' . $financeiro['vencidas']
+                        . ($financeiro['vencidas'] === 1 ? ' mensalidade vencida' : ' mensalidades vencidas')
+                        . ' (' . formatarMoeda($financeiro['saldo_vencido']) . ' em atraso).';
+                }
+            } catch (Throwable $e) {
+                error_log('Erro ao verificar mensalidades vencidas na frequencia: ' . $e->getMessage());
+            }
+
             header('Location: /evfit/pages/frequencia/index.php?aluno_id=' . $alunoIdSelecionado);
             exit;
         }
 
         $erros = $resultado['erros'];
+        $entradasNoDia = $resultado['entradas_no_dia'] ?? [];
     }
 }
 
@@ -87,6 +109,19 @@ iniciarLayout('Registrar entrada', $usuarioLogado, 'frequencia');
 
         <label for="observacoes">Observações</label>
         <textarea id="observacoes" name="observacoes" rows="3"><?= htmlspecialchars($valores['observacoes'], ENT_QUOTES, 'UTF-8') ?></textarea>
+
+        <?php if (!empty($entradasNoDia)): ?>
+            <div class="alerta alerta-aviso">
+                Este aluno já tem <?= count($entradasNoDia) === 1 ? 'uma entrada registrada' : count($entradasNoDia) . ' entradas registradas' ?>
+                em <?= htmlspecialchars(formatarData(substr($valores['data_hora_entrada'], 0, 10)), ENT_QUOTES, 'UTF-8') ?>
+                (<?= htmlspecialchars(implode(', ', $entradasNoDia), ENT_QUOTES, 'UTF-8') ?>).
+                Confirme abaixo para registrar outra entrada no mesmo dia.
+                <label class="campo-confirmacao">
+                    <input type="checkbox" name="confirmar_duplicada" value="1">
+                    Registrar mesmo assim
+                </label>
+            </div>
+        <?php endif; ?>
 
         <div class="acoes-form">
             <button type="submit" class="btn-primario">Registrar entrada</button>

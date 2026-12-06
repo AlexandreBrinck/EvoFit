@@ -195,16 +195,27 @@ CREATE TABLE IF NOT EXISTS mensalidades (
     valor           DECIMAL(10,2) NOT NULL,
     competencia     DATE NOT NULL COMMENT 'Mes/ano de referencia da mensalidade',
     data_vencimento DATE NOT NULL,
+    ciclo_inicio    DATE NULL COMMENT 'Inicio do ciclo do plano (somente cobrancas geradas automaticamente)',
     status          ENUM('em_dia', 'pendente', 'vencida', 'cancelada') NOT NULL DEFAULT 'pendente',
     data_criacao    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    motivo_cancelamento VARCHAR(255) NULL,
+    data_cancelamento   DATETIME NULL,
+    cancelado_por       INT UNSIGNED NULL,
 
     KEY idx_mensalidades_aluno_plano (aluno_plano_id),
     KEY idx_mensalidades_vencimento (data_vencimento),
     KEY idx_mensalidades_status (status),
+    -- Uma cobranca automatica por ciclo do plano (NULL = cobranca manual,
+    -- nao entra na unicidade).
+    UNIQUE KEY uq_mensalidades_ciclo (aluno_plano_id, ciclo_inicio),
+    KEY idx_mensalidades_cancelado_por (cancelado_por),
 
     CONSTRAINT fk_mensalidades_aluno_plano
         FOREIGN KEY (aluno_plano_id) REFERENCES aluno_planos(id)
-        ON DELETE RESTRICT ON UPDATE CASCADE
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_mensalidades_cancelado_por
+        FOREIGN KEY (cancelado_por) REFERENCES usuarios(id)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Pagamentos vinculados a uma mensalidade.
@@ -328,8 +339,7 @@ CREATE TABLE IF NOT EXISTS avaliacoes_fisicas (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Medidas corporais da avaliacao, em tabela flexivel (tipo/valor) em
--- vez de colunas fixas, pois a lista de medidas e aberta
--- (medidas corporais e outros campos relevantes) - assim novos tipos
+-- vez de colunas fixas, pois a lista de medidas e aberta - assim novos tipos
 -- de medida nao exigem alterar a estrutura da tabela.
 CREATE TABLE IF NOT EXISTS avaliacao_medidas (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

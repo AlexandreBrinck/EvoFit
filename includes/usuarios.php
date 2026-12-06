@@ -5,7 +5,7 @@ require_once __DIR__ . '/../config/database.php';
 // Regras de negocio do modulo de usuarios.
 // Apenas administradores gerenciam usuarios - o controle de acesso e
 // feito nas paginas via exigirPerfil(['admin']) (includes/auth.php).
-// Exclusao nao e permitida: usuarios sao ativados/inativados.
+// Usuarios nao sao excluidos, apenas ativados/inativados.
 //
 // Multi-academia: toda funcao recebe a academia do usuario logado
 // (academiaAtualId()) e so enxerga/altera usuarios dessa academia. O

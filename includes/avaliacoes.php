@@ -93,7 +93,7 @@ function mapaMedidasPorTipo(int $avaliacaoId, int $academiaId): array
 }
 
 // IMC = peso / altura^2, arredondado para 2 casas decimais (coluna
-// DECIMAL(4,2); sempre calculado pela aplicacao,
+// DECIMAL(4,2)). Sempre calculado pela aplicacao,
 // nunca informado manualmente pelo usuario).
 function calcularImc(float $peso, float $altura): float
 {
@@ -308,4 +308,78 @@ function inserirMedidas(PDO $pdo, int $avaliacaoId, array $valoresPorTipo): void
 function calcularDiferenca(float $atual, float $anterior): float
 {
     return round($atual - $anterior, 2);
+}
+
+// ============================================================
+// Series de evolucao (grafico da tela de avaliacoes do aluno)
+// ============================================================
+
+// Indicadores que o grafico oferece, na ordem do seletor: peso, IMC,
+// percentual de gordura e cada medida corporal de MEDIDAS_TIPOS.
+// 'decimais' e a precisao usada para exibir os valores.
+function indicadoresEvolucao(): array
+{
+    $indicadores = [
+        'peso' => ['rotulo' => 'Peso', 'unidade' => 'kg', 'decimais' => 2],
+        'imc' => ['rotulo' => 'IMC', 'unidade' => '', 'decimais' => 2],
+        'gordura' => ['rotulo' => '% de gordura', 'unidade' => '%', 'decimais' => 2],
+    ];
+
+    foreach (MEDIDAS_TIPOS as $chave => $rotulo) {
+        $indicadores['medida_' . $chave] = ['rotulo' => $rotulo, 'unidade' => 'cm', 'decimais' => 2];
+    }
+
+    return $indicadores;
+}
+
+// Todas as avaliacoes do aluno em ordem de data (da mais antiga para a mais
+// recente), organizadas por indicador: [chave => [['data' => 'aaaa-mm-dd',
+// 'valor' => float], ...]]. Um indicador so recebe os pontos das avaliacoes
+// em que foi medido (ex.: % de gordura e opcional).
+function seriesEvolucaoDoAluno(int $alunoId, int $academiaId): array
+{
+    $series = array_fill_keys(array_keys(indicadoresEvolucao()), []);
+    $pdo = getConexao();
+
+    $stmt = $pdo->prepare(
+        'SELECT av.id, av.data_avaliacao, av.peso, av.imc, av.percentual_gordura
+         FROM avaliacoes_fisicas av
+         JOIN alunos a ON a.id = av.aluno_id
+         WHERE av.aluno_id = ? AND a.academia_id = ?
+         ORDER BY av.data_avaliacao ASC, av.id ASC'
+    );
+    $stmt->execute([$alunoId, $academiaId]);
+    $avaliacoes = $stmt->fetchAll();
+
+    foreach ($avaliacoes as $av) {
+        $series['peso'][] = ['data' => $av['data_avaliacao'], 'valor' => (float) $av['peso']];
+        $series['imc'][] = ['data' => $av['data_avaliacao'], 'valor' => (float) $av['imc']];
+        if ($av['percentual_gordura'] !== null) {
+            $series['gordura'][] = ['data' => $av['data_avaliacao'], 'valor' => (float) $av['percentual_gordura']];
+        }
+    }
+
+    if (empty($avaliacoes)) {
+        return $series;
+    }
+
+    // tipo_medida guarda o rotulo (ex.: "Braço"); converte para a chave.
+    $chavePorRotulo = array_flip(MEDIDAS_TIPOS);
+    $stmtMedidas = $pdo->prepare(
+        'SELECT av.data_avaliacao, m.tipo_medida, m.valor_cm
+         FROM avaliacao_medidas m
+         JOIN avaliacoes_fisicas av ON av.id = m.avaliacao_id
+         JOIN alunos a ON a.id = av.aluno_id
+         WHERE av.aluno_id = ? AND a.academia_id = ?
+         ORDER BY av.data_avaliacao ASC, av.id ASC'
+    );
+    $stmtMedidas->execute([$alunoId, $academiaId]);
+    foreach ($stmtMedidas->fetchAll() as $m) {
+        $chave = $chavePorRotulo[$m['tipo_medida']] ?? null;
+        if ($chave !== null) {
+            $series['medida_' . $chave][] = ['data' => $m['data_avaliacao'], 'valor' => (float) $m['valor_cm']];
+        }
+    }
+
+    return $series;
 }

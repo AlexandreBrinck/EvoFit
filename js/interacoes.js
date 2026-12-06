@@ -256,7 +256,19 @@
         iniciar();
     }
 
+    /* ----------------------------------------------------------
+       6. Botao "Imprimir" dos relatorios
+       ---------------------------------------------------------- */
+    function iniciarImpressao() {
+        document.querySelectorAll('[data-imprimir]').forEach(function (botao) {
+            botao.addEventListener('click', function () {
+                window.print();
+            });
+        });
+    }
+
     function iniciar() {
+        iniciarImpressao();
         iniciarRevelacao();
         iniciarContadores();
         iniciarModalConfirmacao();

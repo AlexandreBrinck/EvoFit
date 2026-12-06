@@ -3,8 +3,8 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/treinos.php';
 
-// Apenas admin e instrutor editam treinos (recepcionista
-// apenas consulta).
+// Apenas admin e instrutor editam treinos
+// (recepcionista apenas consulta).
 exigirPerfil(['admin', 'instrutor']);
 
 $academiaId = academiaAtualId();

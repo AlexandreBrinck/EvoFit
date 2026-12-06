@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/relatorios.php';
 require_once __DIR__ . '/../../includes/alunos.php';
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Financeiro e visivel apenas a admin/recepcionista (mesma regra de
 // mensalidades/index.php).
@@ -28,7 +29,7 @@ if (empty($erros) && $competenciaInicio !== '' && $competenciaFim !== '' && $com
 }
 
 $mensalidades = [];
-$resumoStatus = ['em_dia' => 0, 'pendente' => 0, 'vencida' => 0, 'cancelada' => 0];
+$resumoStatus = ['em_dia' => 0, 'pendente' => 0, 'vencida' => 0, 'cancelada' => 0, 'saldo_aberto' => 0.0];
 $erroCarregamento = null;
 
 try {
@@ -49,12 +50,36 @@ if (empty($erros)) {
     }
 }
 
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Aluno' => nomeNaLista($alunos, $alunoId, 'nome_completo'),
+    'Status' => $statusFiltro !== '' ? rotuloMensalidade($statusFiltro) : null,
+    'Competência' => descreverPeriodo($competenciaInicio, $competenciaFim, fn ($c) => formatarCompetencia($c . '-01')),
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
+    try {
+        $registros = relatorioMensalidades($academiaId, $alunoId, $statusFiltro !== '' ? $statusFiltro : null, $competenciaInicio, $competenciaFim, LIMITE_EXPORTACAO_CSV);
+        $linhas = array_map(fn ($m) => [
+            csvTexto($m['aluno_nome']), csvTexto($m['plano_nome']), formatarCompetencia($m['competencia']), csvData($m['data_vencimento']),
+            csvNumero($m['valor']), csvNumero($m['total_pago']), csvNumero(saldoEmAbertoMensalidade($m)), rotuloMensalidade($m['status']),
+        ], $registros);
+        enviarCsv('mensalidades', ['Aluno', 'Plano', 'Competência', 'Vencimento', 'Valor (R$)', 'Pago (R$)', 'Saldo em aberto (R$)', 'Status'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de mensalidades: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
+}
+
 iniciarLayout('Relatório de Mensalidades', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório de Mensalidades</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório de Mensalidades', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>
@@ -85,6 +110,10 @@ iniciarLayout('Relatório de Mensalidades', $usuarioLogado, 'relatorios', 'conte
         <div class="stat-card">
             <div class="stat-valor"><?= (int) $resumoStatus['cancelada'] ?></div>
             <div class="stat-rotulo">Canceladas</div>
+        </div>
+        <div class="stat-card stat-card-alerta">
+            <div class="stat-valor"><?= formatarMoeda((float) $resumoStatus['saldo_aberto']) ?></div>
+            <div class="stat-rotulo">Saldo em aberto</div>
         </div>
     </div>
     <p class="nota">Resumo calculado sobre os registros exibidos abaixo (já considerando os filtros aplicados).</p>
@@ -144,6 +173,7 @@ iniciarLayout('Relatório de Mensalidades', $usuarioLogado, 'relatorios', 'conte
                 <th>Plano</th>
                 <th>Competência</th>
                 <th>Valor</th>
+                <th>Saldo em aberto</th>
                 <th>Vencimento</th>
                 <th>Status</th>
             </tr>
@@ -155,6 +185,7 @@ iniciarLayout('Relatório de Mensalidades', $usuarioLogado, 'relatorios', 'conte
                     <td><?= htmlspecialchars($m['plano_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
+                    <td><?= formatarMoeda(saldoEmAbertoMensalidade($m)) ?></td>
                     <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td><span class="badge <?= classeBadgeMensalidade($m['status']) ?>"><?= rotuloMensalidade($m['status']) ?></span></td>
                 </tr>
@@ -164,6 +195,6 @@ iniciarLayout('Relatório de Mensalidades', $usuarioLogado, 'relatorios', 'conte
     </div>
     <?php endif; ?>
     <?php if (count($mensalidades) >= LIMITE_RELATORIO): ?>
-        <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais recentes que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico.</p>
+        <p class="nota">Exibindo os <?= LIMITE_RELATORIO ?> registros mais recentes que correspondem ao filtro. Refine os filtros para ver um conjunto mais específico. A exportação em CSV inclui até <?= number_format(LIMITE_EXPORTACAO_CSV, 0, ',', '.') ?> registros.</p>'
     <?php endif; ?>
 <?php finalizarLayout(); ?>

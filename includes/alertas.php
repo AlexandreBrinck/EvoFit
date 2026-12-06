@@ -16,17 +16,16 @@ require_once __DIR__ . '/mensalidades.php'; // reutiliza atualizarMensalidadesVe
 // listarAlertasFinanceiros() (usada pela tabela "Alertas financeiros" ja
 // existente no Dashboard, que mostra QUALQUER mensalidade pendente ou
 // vencida). As funcoes abaixo sao mais especificas (vencida vs. proxima
-// dentro de uma janela de dias) e alimentam o resumo de alertas do
-// Dashboard e a pagina pages/alertas/index.php - ambas usam
+// dentro de uma janela de dias) e alimentam o NOVO resumo de alertas do
+// Dashboard e a nova pagina pages/alertas/index.php - ambas usam
 // exatamente as mesmas funcoes deste arquivo, sem duplicar SQL entre si.
 //
 // Multi-academia: todo alerta e calculado apenas com os dados da academia
 // informada (JOIN ate alunos.academia_id).
 
-// Janela de dias usada para considerar uma mensalidade "proxima do
-// vencimento" (dashboard e relatorios so distinguem pendente/vencida,
-// sem janela de dias).
-const DIAS_ALERTA_VENCIMENTO_PROXIMO = 7;
+// DIAS_ALERTA_VENCIMENTO_PROXIMO (janela de "proxima do vencimento") fica
+// em includes/mensalidades.php, pois tambem define a antecedencia da
+// geracao automatica de mensalidades.
 
 // Mensalidades vencidas. Usa o MESMO criterio ja aplicado em todo o
 // sistema (atualizarMensalidadesVencidas(), includes/mensalidades.php):
@@ -41,6 +40,7 @@ function buscarMensalidadesVencidas(int $academiaId): array
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         "SELECT m.id, m.valor, m.competencia, m.data_vencimento, m.status,
+                " . SQL_TOTAL_PAGO_MENSALIDADE . " AS total_pago,
                 a.id AS aluno_id, a.nome_completo AS aluno_nome
          FROM mensalidades m
          JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
@@ -64,6 +64,7 @@ function buscarMensalidadesProximasVencimento(int $academiaId): array
     $pdo = getConexao();
     $stmt = $pdo->prepare(
         'SELECT m.id, m.valor, m.competencia, m.data_vencimento, m.status,
+                ' . SQL_TOTAL_PAGO_MENSALIDADE . ' AS total_pago,
                 a.id AS aluno_id, a.nome_completo AS aluno_nome,
                 DATEDIFF(m.data_vencimento, CURDATE()) AS dias_restantes
          FROM mensalidades m
@@ -81,10 +82,10 @@ function buscarMensalidadesProximasVencimento(int $academiaId): array
     return $stmt->fetchAll();
 }
 
-// Alerta: treinos ATIVOS sem nenhum
+// Treinos ATIVOS sem nenhum
 // exercicio cadastrado em treino_exercicios - indica um cadastro
 // incompleto (instrutor criou o treino mas ainda nao adicionou os
-// exercicios). Criterio objetivo: COUNT = 0.
+// exercicios). Dado 100% objetivo (COUNT = 0), sem limiar inventado.
 // Segue a permissao de CONSULTA do modulo de treinos (liberada aos tres
 // perfis - pages/treinos/index.php usa exigirLogin()).
 function buscarTreinosAtivosSemExercicios(int $academiaId): array
@@ -106,30 +107,34 @@ function buscarTreinosAtivosSemExercicios(int $academiaId): array
     return $stmt->fetchAll();
 }
 
-// Alerta: planos de aluno ATIVOS
-// (aluno_planos.status = 'ativo') sem nenhuma mensalidade gerada para a
-// competencia do MES ATUAL. O sistema nao gera mensalidades
-// automaticamente (ver includes/mensalidades.php) - este alerta sinaliza que
-// a cobranca do mes ainda nao foi lancada para aquele aluno. Criterio
-// objetivo: ausencia de registro.
+// "Outro alerta" 2: planos ativos de alunos ativos cujo CICLO ATUAL (o
+// ciclo do plano que contem a data de hoje - ciclosDoPlano(), includes/
+// mensalidades.php) nao tem nenhuma cobranca, nem manual nem automatica.
+// Como a geracao automatica roda ao abrir o dashboard, a lista de
+// mensalidades e esta pagina, o alerta so aparece se algo impediu a
+// geracao. Planos que ainda nao comecaram ficam de fora.
 // Financeiro -> segue a mesma permissao de admin/recepcionista.
-function buscarPlanosAtivosSemMensalidadeNoMes(int $academiaId): array
+function buscarPlanosAtivosSemCobrancaNoCicloAtual(int $academiaId): array
 {
-    $pdo = getConexao();
-    $stmt = $pdo->prepare(
-        "SELECT ap.id AS aluno_plano_id, a.id AS aluno_id, a.nome_completo AS aluno_nome,
-                p.nome AS plano_nome, ap.data_inicio
-         FROM aluno_planos ap
-         JOIN alunos a ON a.id = ap.aluno_id
-         JOIN planos p ON p.id = ap.plano_id
-         LEFT JOIN mensalidades m ON m.aluno_plano_id = ap.id
-             AND DATE_FORMAT(m.competencia, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')
-         WHERE ap.status = 'ativo' AND m.id IS NULL AND a.academia_id = ?
-         ORDER BY a.nome_completo ASC"
-    );
-    $stmt->execute([$academiaId]);
+    $hoje = date('Y-m-d');
+    $resultado = [];
 
-    return $stmt->fetchAll();
+    foreach (planosAtivosComCobrancas($academiaId) as $plano) {
+        if ($plano['data_inicio'] > $hoje) {
+            continue;
+        }
+
+        $ciclos = ciclosDoPlano($plano['data_inicio'], (int) $plano['duracao_dias'], $hoje);
+        $cicloAtual = (int) array_key_last($ciclos);
+        $cobertos = array_map(fn ($c) => cicloDaCobranca($plano, $c), $plano['cobrancas']);
+
+        if (!in_array($cicloAtual, $cobertos, true)) {
+            $plano['ciclo_inicio'] = $ciclos[$cicloAtual];
+            $resultado[] = $plano;
+        }
+    }
+
+    return $resultado;
 }
 
 // Resumo de contagens para o widget compacto do Dashboard. Reaproveita as
@@ -142,7 +147,7 @@ function contarAlertas(int $academiaId): array
         'vencidas' => count(buscarMensalidadesVencidas($academiaId)),
         'proximas' => count(buscarMensalidadesProximasVencimento($academiaId)),
         'treinos_sem_exercicios' => count(buscarTreinosAtivosSemExercicios($academiaId)),
-        'planos_sem_mensalidade' => count(buscarPlanosAtivosSemMensalidadeNoMes($academiaId)),
+        'planos_sem_mensalidade' => count(buscarPlanosAtivosSemCobrancaNoCicloAtual($academiaId)),
     ];
 }
 

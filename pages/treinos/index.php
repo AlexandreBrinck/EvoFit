@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../includes/treinos.php';
 
 // Consulta de treinos e liberada aos tres perfis.
 // Cadastro/edicao ficam restritos a admin e instrutor (recepcionista
-// apenas consulta).
+// "apenas consulta").
 exigirLogin();
 
 $academiaId = academiaAtualId();

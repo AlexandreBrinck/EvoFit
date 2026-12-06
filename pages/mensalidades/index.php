@@ -11,6 +11,9 @@ $academiaId = academiaAtualId();
 $usuarioLogado = usuarioAtual();
 $statusFiltro = $_GET['status'] ?? '';
 
+// Cria as cobrancas dos ciclos que ainda nao foram cobrados (idempotente).
+$geradasAgora = executarGeracaoAutomatica($academiaId);
+
 try {
     $mensalidades = listarMensalidades($academiaId, null, $statusFiltro !== '' ? $statusFiltro : null);
     $erroCarregamento = null;
@@ -30,7 +33,16 @@ iniciarLayout('Mensalidades', $usuarioLogado, 'mensalidades', 'conteudo conteudo
 ?>
     <div class="cabecalho-pagina">
         <h2>Mensalidades</h2>
+        <form method="POST" action="/evfit/pages/mensalidades/gerar.php" class="form-inline">
+            <?= campoCsrf() ?>
+            <button type="submit" class="btn-outline-laranja">Gerar mensalidades pendentes</button>
+        </form>
     </div>
+    <p class="nota mt-0">As cobranças de cada ciclo dos planos ativos são geradas automaticamente até <?= DIAS_ALERTA_VENCIMENTO_PROXIMO ?> dias antes do vencimento. Mensalidades avulsas podem ser lançadas pela página de plano do aluno.</p>
+
+    <?php if ($geradasAgora > 0): ?>
+        <div class="alerta alerta-info"><?= $geradasAgora === 1 ? '1 mensalidade foi gerada automaticamente.' : $geradasAgora . ' mensalidades foram geradas automaticamente.' ?></div>
+    <?php endif; ?>
 
     <?php if ($mensagemSucesso): ?>
         <div class="alerta alerta-sucesso"><?= htmlspecialchars($mensagemSucesso, ENT_QUOTES, 'UTF-8') ?></div>

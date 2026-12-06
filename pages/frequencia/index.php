@@ -36,6 +36,8 @@ try {
 
 $mensagemSucesso = $_SESSION['flash_sucesso'] ?? null;
 unset($_SESSION['flash_sucesso']);
+$mensagemAviso = $_SESSION['flash_aviso'] ?? null;
+unset($_SESSION['flash_aviso']);
 
 iniciarLayout('Frequência de ' . $aluno['nome_completo'], $usuarioLogado, 'frequencia', 'conteudo conteudo-larga');
 ?>
@@ -49,6 +51,9 @@ iniciarLayout('Frequência de ' . $aluno['nome_completo'], $usuarioLogado, 'freq
 
     <?php if ($mensagemSucesso): ?>
         <div class="alerta alerta-sucesso"><?= htmlspecialchars($mensagemSucesso, ENT_QUOTES, 'UTF-8') ?></div>
+    <?php endif; ?>
+    <?php if ($mensagemAviso): ?>
+        <div class="alerta alerta-aviso"><?= htmlspecialchars($mensagemAviso, ENT_QUOTES, 'UTF-8') ?></div>
     <?php endif; ?>
 
     <?php if (empty($historico)): ?>

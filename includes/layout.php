@@ -119,6 +119,77 @@ function formularioNovoComAluno(string $acao, array $alunosAtivos, string $rotul
     <?php
 }
 
+// Botoes "Exportar CSV" e "Imprimir" dos relatorios. O CSV usa a mesma
+// URL da pagina, com os filtros atuais + exportar=csv (includes/csv.php).
+function botoesRelatorio(string $urlCsv): void
+{
+    ?>
+    <div class="botoes-relatorio">
+        <a href="<?= htmlspecialchars($urlCsv, ENT_QUOTES, 'UTF-8') ?>" class="btn-outline-laranja" download>Exportar CSV</a>
+        <button type="button" class="btn-secundario" data-imprimir>Imprimir</button>
+    </div>
+    <?php
+}
+
+// Cabecalho que so aparece na impressao: academia, nome do relatorio,
+// filtros usados e data de emissao. $filtros: [rotulo => valor legivel];
+// filtros vazios sao omitidos.
+function cabecalhoImpressao(string $tituloRelatorio, array $filtros): void
+{
+    $usuario = usuarioAtual();
+    $filtros = array_filter($filtros, fn ($v) => $v !== null && $v !== '');
+    ?>
+    <div class="cabecalho-impressao">
+        <div class="cabecalho-impressao-academia"><?= htmlspecialchars($usuario['academia_nome'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
+        <div class="cabecalho-impressao-titulo"><?= htmlspecialchars($tituloRelatorio, ENT_QUOTES, 'UTF-8') ?></div>
+        <div class="cabecalho-impressao-detalhes">
+            <strong>Filtros:</strong>
+            <?php if (empty($filtros)): ?>
+                nenhum (todos os registros)
+            <?php else: ?>
+                <?= htmlspecialchars(implode(' · ', array_map(fn ($r, $v) => $r . ': ' . $v, array_keys($filtros), $filtros)), ENT_QUOTES, 'UTF-8') ?>
+            <?php endif; ?>
+            <br>
+            <strong>Emitido em:</strong> <?= date('d/m/Y H:i') ?>
+            por <?= htmlspecialchars($usuario['nome'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+        </div>
+    </div>
+    <?php
+}
+
+// Nome de um item de uma lista (ex.: aluno do filtro) para o cabecalho de
+// impressao; null se o id nao estiver na lista.
+function nomeNaLista(array $itens, ?int $id, string $campoNome): ?string
+{
+    if ($id === null) {
+        return null;
+    }
+    foreach ($itens as $item) {
+        if ((int) $item['id'] === $id) {
+            return $item[$campoNome];
+        }
+    }
+
+    return null;
+}
+
+// Periodo legivel (dd/mm/aaaa a dd/mm/aaaa, "a partir de", "ate").
+function descreverPeriodo(string $inicio, string $fim, ?callable $formatar = null): ?string
+{
+    $formatar ??= 'formatarData';
+    if ($inicio !== '' && $fim !== '') {
+        return $formatar($inicio) . ' a ' . $formatar($fim);
+    }
+    if ($inicio !== '') {
+        return 'a partir de ' . $formatar($inicio);
+    }
+    if ($fim !== '') {
+        return 'até ' . $formatar($fim);
+    }
+
+    return null;
+}
+
 // Abre o documento HTML, renderiza a sidebar/topbar mobile e abre a tag
 // <main>. $paginaAtiva deve ser um dos ids de itensSidebar() para
 // destacar o item correspondente. $classeMain replica o padrao ja usado
@@ -199,7 +270,9 @@ function iniciarLayout(string $titulo, array $usuario, string $paginaAtiva = '',
     <?php
 }
 
-function finalizarLayout(): void
+// $scriptsExtras: arquivos de js/ usados so por algumas paginas
+// (ex.: ['grafico_evolucao.js']).
+function finalizarLayout(array $scriptsExtras = []): void
 {
     $versaoJs = @filemtime(__DIR__ . '/../js/layout.js') ?: time();
     $versaoInteracoes = @filemtime(__DIR__ . '/../js/interacoes.js') ?: time();
@@ -209,6 +282,10 @@ function finalizarLayout(): void
 </div>
 <script src="/evfit/js/layout.js?v=<?= $versaoJs ?>"></script>
 <script src="/evfit/js/interacoes.js?v=<?= $versaoInteracoes ?>"></script>
+<?php foreach ($scriptsExtras as $script): ?>
+<?php $arquivo = basename($script); ?>
+<script src="/evfit/js/<?= htmlspecialchars($arquivo, ENT_QUOTES, 'UTF-8') ?>?v=<?= @filemtime(__DIR__ . '/../js/' . $arquivo) ?: time() ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>
     <?php

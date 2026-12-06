@@ -22,11 +22,15 @@ $treinosSemExercicios = [];
 $planosSemMensalidade = [];
 $erroCarregamento = null;
 
+// Mantem as cobrancas em dia antes de calcular os alertas (o alerta de
+// "ciclo atual sem cobranca" depende disso).
+executarGeracaoAutomatica($academiaId);
+
 try {
     if ($podeVerFinanceiro) {
         $vencidas = buscarMensalidadesVencidas($academiaId);
         $proximas = buscarMensalidadesProximasVencimento($academiaId);
-        $planosSemMensalidade = buscarPlanosAtivosSemMensalidadeNoMes($academiaId);
+        $planosSemMensalidade = buscarPlanosAtivosSemCobrancaNoCicloAtual($academiaId);
     }
     $treinosSemExercicios = buscarTreinosAtivosSemExercicios($academiaId);
 } catch (Throwable $e) {
@@ -63,6 +67,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                         <th>Aluno</th>
                         <th>Competência</th>
                         <th>Valor</th>
+                        <th>Saldo em aberto</th>
                         <th>Vencimento</th>
                         <th>Situação</th>
                         <th>Ações</th>
@@ -74,6 +79,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                             <td><?= htmlspecialchars($m['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
+                            <td><?= formatarMoeda(saldoEmAbertoMensalidade($m)) ?></td>
                             <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><span class="badge badge-inativo">Vencida</span></td>
                             <td class="acoes">
@@ -97,6 +103,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                         <th>Aluno</th>
                         <th>Competência</th>
                         <th>Valor</th>
+                        <th>Saldo em aberto</th>
                         <th>Vencimento</th>
                         <th>Dias restantes</th>
                         <th>Ações</th>
@@ -108,6 +115,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                             <td><?= htmlspecialchars($m['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars(formatarCompetencia($m['competencia']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td>R$ <?= number_format((float) $m['valor'], 2, ',', '.') ?></td>
+                            <td><?= formatarMoeda(saldoEmAbertoMensalidade($m)) ?></td>
                             <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><span class="badge badge-pendente">
                                 <?= (int) $m['dias_restantes'] === 0 ? 'Vence hoje' : 'Vence em ' . (int) $m['dias_restantes'] . ' dia(s)' ?>
@@ -122,9 +130,9 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
             </div>
         <?php endif; ?>
 
-        <h3 class="alerta-secao"><span class="alerta-severidade informativo"><?= icone('info', 16) ?></span> Planos ativos sem mensalidade no mês</h3>
+        <h3 class="alerta-secao"><span class="alerta-severidade informativo"><?= icone('info', 16) ?></span> Planos ativos sem cobrança no ciclo atual</h3>
         <?php if (empty($planosSemMensalidade)): ?>
-            <p class="dashboard-lista-vazia">Todos os planos ativos já possuem mensalidade gerada para o mês atual.</p>
+            <p class="dashboard-lista-vazia">Todos os planos ativos já possuem cobrança para o ciclo atual.</p>
         <?php else: ?>
             <div class="tabela-wrapper">
                 <table class="tabela">
@@ -133,6 +141,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                         <th>Aluno</th>
                         <th>Plano</th>
                         <th>Início do plano</th>
+                        <th>Ciclo atual desde</th>
                         <th>Ações</th>
                     </tr>
                     </thead>
@@ -142,6 +151,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                             <td><?= htmlspecialchars($pl['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars($pl['plano_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars(formatarData($pl['data_inicio']), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars(formatarData($pl['ciclo_inicio']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="acoes">
                                 <a href="/evfit/pages/mensalidades/nova.php?aluno_plano_id=<?= (int) $pl['aluno_plano_id'] ?>" class="link-acao">Gerar mensalidade</a>
                             </td>

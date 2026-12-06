@@ -18,6 +18,8 @@ require_once __DIR__ . '/mensalidades.php'; // reutiliza atualizarMensalidadesVe
 // Multi-academia: todo relatorio recebe a academia do usuario logado e so
 // considera dados dela (JOIN ate alunos.academia_id). Um filtro por aluno
 // de outra academia simplesmente nao retorna linhas.
+//
+// A exportacao CSV passa um limite maior em $limite (ver includes/csv.php).
 const LIMITE_RELATORIO = 200;
 
 // Executa um SQL preparado detectando o tipo de cada parametro
@@ -143,11 +145,12 @@ function resumoFinanceiroPeriodo(int $academiaId, string $dataInicio, string $da
 // por mensalidades/index.php e alunos/plano.php) para nao alterar uma
 // funcao ja usada por outros modulos. Filtro de periodo usa a
 // COMPETENCIA (mes/ano de referencia), nao o vencimento.
-function relatorioMensalidades(int $academiaId, ?int $alunoId, ?string $status, string $competenciaInicio, string $competenciaFim): array
+function relatorioMensalidades(int $academiaId, ?int $alunoId, ?string $status, string $competenciaInicio, string $competenciaFim, int $limite = LIMITE_RELATORIO): array
 {
     atualizarMensalidadesVencidas();
 
     $sql = 'SELECT m.id, m.valor, m.competencia, m.data_vencimento, m.status,
+                   ' . SQL_TOTAL_PAGO_MENSALIDADE . ' AS total_pago,
                    a.id AS aluno_id, a.nome_completo AS aluno_nome, p.nome AS plano_nome
             FROM mensalidades m
             JOIN aluno_planos ap ON ap.id = m.aluno_plano_id
@@ -174,20 +177,22 @@ function relatorioMensalidades(int $academiaId, ?int $alunoId, ?string $status, 
     }
 
     $sql .= ' ORDER BY m.data_vencimento DESC LIMIT ?';
-    $params[] = LIMITE_RELATORIO;
+    $params[] = $limite;
 
     return executarRelatorio($sql, $params);
 }
 
 // Tally em PHP a partir do resultado ja filtrado (evita uma segunda
-// consulta SQL com a mesma clausula WHERE).
+// consulta SQL com a mesma clausula WHERE). 'saldo_aberto' soma o saldo
+// (valor - total pago) das mensalidades listadas que nao estao canceladas.
 function resumoStatusMensalidades(array $linhas): array
 {
-    $resumo = ['em_dia' => 0, 'pendente' => 0, 'vencida' => 0, 'cancelada' => 0];
+    $resumo = ['em_dia' => 0, 'pendente' => 0, 'vencida' => 0, 'cancelada' => 0, 'saldo_aberto' => 0.0];
     foreach ($linhas as $linha) {
         if (isset($resumo[$linha['status']])) {
             $resumo[$linha['status']]++;
         }
+        $resumo['saldo_aberto'] = round($resumo['saldo_aberto'] + saldoEmAbertoMensalidade($linha), 2);
     }
 
     return $resumo;
@@ -199,7 +204,7 @@ function resumoStatusMensalidades(array $linhas): array
 // Independente de listarPagamentos() (includes/pagamentos.php, usada por
 // pagamentos/index.php). Filtro de periodo usa pagamentos.data_pagamento
 // (data em que o dinheiro foi efetivamente recebido).
-function relatorioPagamentos(int $academiaId, string $dataInicio, string $dataFim, ?string $formaPagamento, ?string $alunoBusca): array
+function relatorioPagamentos(int $academiaId, string $dataInicio, string $dataFim, ?string $formaPagamento, ?string $alunoBusca, int $limite = LIMITE_RELATORIO): array
 {
     $sql = 'SELECT pg.id, pg.mensalidade_id, pg.valor_pago, pg.data_pagamento, pg.forma_pagamento, pg.observacoes,
                    m.competencia, a.id AS aluno_id, a.nome_completo AS aluno_nome,
@@ -230,7 +235,7 @@ function relatorioPagamentos(int $academiaId, string $dataInicio, string $dataFi
     }
 
     $sql .= ' ORDER BY pg.data_pagamento DESC LIMIT ?';
-    $params[] = LIMITE_RELATORIO;
+    $params[] = $limite;
 
     return executarRelatorio($sql, $params);
 }
@@ -250,7 +255,7 @@ function totalPagamentos(array $linhas): float
 // nem o historico. Filtro de periodo usa treinos.data_criacao.
 // $instrutorId (opcional) filtra pelo usuario que criou o treino - usado
 // pela pagina geral de treinos (pages/treinos/geral.php).
-function relatorioTreinos(int $academiaId, ?int $alunoId, ?string $status, string $dataInicio, string $dataFim, ?int $instrutorId = null): array
+function relatorioTreinos(int $academiaId, ?int $alunoId, ?string $status, string $dataInicio, string $dataFim, ?int $instrutorId = null, int $limite = LIMITE_RELATORIO): array
 {
     $sql = "SELECT t.id, t.nome, t.objetivo, t.status, t.data_criacao,
                    a.id AS aluno_id, a.nome_completo AS aluno_nome,
@@ -285,7 +290,7 @@ function relatorioTreinos(int $academiaId, ?int $alunoId, ?string $status, strin
     }
 
     $sql .= ' GROUP BY t.id ORDER BY t.id DESC LIMIT ?';
-    $params[] = LIMITE_RELATORIO;
+    $params[] = $limite;
 
     return executarRelatorio($sql, $params);
 }
@@ -298,7 +303,7 @@ function relatorioTreinos(int $academiaId, ?int $alunoId, ?string $status, strin
 // mesmo aluno apareçam agrupadas em ordem cronologica (evolucao).
 // Com $ordem = 'recentes' (pagina geral de avaliacoes), as mais recentes
 // vem primeiro, independente do aluno.
-function relatorioAvaliacoes(int $academiaId, ?int $alunoId, string $dataInicio, string $dataFim, string $ordem = 'aluno'): array
+function relatorioAvaliacoes(int $academiaId, ?int $alunoId, string $dataInicio, string $dataFim, string $ordem = 'aluno', int $limite = LIMITE_RELATORIO): array
 {
     $sql = 'SELECT av.id, av.data_avaliacao, av.peso, av.altura, av.imc, av.percentual_gordura,
                    a.id AS aluno_id, a.nome_completo AS aluno_nome,
@@ -325,7 +330,7 @@ function relatorioAvaliacoes(int $academiaId, ?int $alunoId, string $dataInicio,
     $sql .= $ordem === 'recentes'
         ? ' ORDER BY av.data_avaliacao DESC, av.id DESC LIMIT ?'
         : ' ORDER BY a.nome_completo ASC, av.data_avaliacao ASC, av.id ASC LIMIT ?';
-    $params[] = LIMITE_RELATORIO;
+    $params[] = $limite;
 
     return executarRelatorio($sql, $params);
 }

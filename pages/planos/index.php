@@ -3,8 +3,8 @@
 require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/planos.php';
 
-// Todos os perfis podem consultar planos (instrutor
-// apenas consulta; admin/recepcionista gerenciam).
+// Todos os perfis podem consultar planos (admin/recepcionista
+// gerenciam).
 exigirLogin();
 
 $academiaId = academiaAtualId();

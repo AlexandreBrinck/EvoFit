@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../includes/layout.php';
 require_once __DIR__ . '/../../includes/frequencia.php';
 require_once __DIR__ . '/../../includes/alunos.php';
 require_once __DIR__ . '/../../includes/relatorios.php'; // validarIntervaloDatas(), contarRegistrosEAlunosDistintos()
+require_once __DIR__ . '/../../includes/csv.php';
 
 // Consulta geral de frequencia e liberada aos tres perfis (mesma regra
 // de frequencia/geral.php).
@@ -43,12 +44,34 @@ if (empty($erros)) {
     }
 }
 
+// Filtros em texto, para o cabecalho de impressao.
+$filtrosImpressao = [
+    'Aluno' => nomeNaLista($alunos, $alunoFiltro, 'nome_completo'),
+    'Período' => descreverPeriodo($dataInicio, $dataFim),
+];
+
+// Exportacao CSV: mesmos filtros, permissoes e academia da tela.
+if (exportacaoCsvSolicitada() && empty($erros) && $erroCarregamento === null) {
+    try {
+        $linhas = array_map(fn ($r) => [
+            csvTexto($r['aluno_nome']), csvData($r['data_hora_entrada']), formatarHora($r['data_hora_entrada']),
+            csvTexto($r['registrado_por_nome']), csvTexto($r['observacoes']),
+        ], $registros);
+        enviarCsv('frequencia', ['Aluno', 'Data', 'Horário', 'Registrado por', 'Observações'], $linhas);
+    } catch (Throwable $e) {
+        error_log('Erro ao exportar relatorio de frequencia: ' . $e->getMessage());
+        $erroCarregamento = 'Não foi possível exportar o relatório. Tente novamente mais tarde.';
+    }
+}
+
 iniciarLayout('Relatório de Frequência', $usuarioLogado, 'relatorios', 'conteudo conteudo-larga');
 ?>
     <a href="/evfit/pages/relatorios/index.php" class="link-acao">&larr; Relatórios</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Relatório de Frequência</h2>
+        <?php botoesRelatorio(urlExportacaoCsv()); ?>
     </div>
+    <?php cabecalhoImpressao('Relatório de Frequência', $filtrosImpressao); ?>
 
     <?php if ($erroCarregamento): ?>
         <div class="alerta alerta-erro"><?= htmlspecialchars($erroCarregamento, ENT_QUOTES, 'UTF-8') ?></div>

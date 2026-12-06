@@ -12,11 +12,13 @@ config/*secret*
 config/*password*
 
 # Banco de dados: dumps e backups ficam fora do Git; a estrutura
-# (schema, migracoes e scripts de manutencao) e versionada.
+# (schema, migracoes e scripts de manutencao) e os dados de
+# demonstracao (demo.sql) sao versionados.
 *.sql
 *.sql.gz
 database/backups/
 !database/schema.sql
+!database/demo.sql
 !database/migrations/*.sql
 !database/scripts/*.sql
 
