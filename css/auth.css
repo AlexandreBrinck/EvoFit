@@ -2287,7 +2287,9 @@ html.js-ativo .so-sem-js {
     .link-acao,
     .link-voltar,
     .acoes,
-    .estado-vazio-icone {
+    .estado-vazio-icone,
+    /* Classe generica: esconde qualquer trecho na impressao. */
+    .nao-imprimir {
         display: none !important;
     }
 

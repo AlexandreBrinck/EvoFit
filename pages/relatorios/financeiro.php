@@ -148,7 +148,7 @@ iniciarLayout('Relatório Financeiro', $usuarioLogado, 'relatorios', 'conteudo c
         </div>
     </div>
 
-    <p class="nota" style="margin-top:16px;">
+    <p class="nota nao-imprimir" style="margin-top:16px;">
         Para o detalhamento linha a linha, consulte o
         <a href="/evfit/pages/relatorios/mensalidades.php" class="link-acao">Relatório de Mensalidades</a>
         ou o <a href="/evfit/pages/relatorios/pagamentos.php" class="link-acao">Relatório de Pagamentos</a>.
