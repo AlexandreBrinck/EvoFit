@@ -822,6 +822,20 @@ button.sidebar-sair {
     background-color: var(--branco);
 }
 
+/* Titulo, cabecalho e aviso dentro do card da tabela: mesmo recuo
+   lateral das celulas, para o texto alinhar com a primeira coluna
+   em vez de encostar na borda do card. */
+.tabela-wrapper > h3,
+.tabela-wrapper > .cabecalho-pagina {
+    margin: 0;
+    padding: var(--sp-5) var(--sp-4) var(--sp-4);
+}
+
+.tabela-wrapper > .nota {
+    margin: 0;
+    padding: 0 var(--sp-4) var(--sp-5);
+}
+
 .tabela {
     width: 100%;
     min-width: 560px;
@@ -876,6 +890,13 @@ button.sidebar-sair {
     .tabela th,
     .tabela td {
         padding: 11px var(--sp-3);
+    }
+
+    .tabela-wrapper > h3,
+    .tabela-wrapper > .cabecalho-pagina,
+    .tabela-wrapper > .nota {
+        padding-left: var(--sp-3);
+        padding-right: var(--sp-3);
     }
 
     .tabela td:first-child,

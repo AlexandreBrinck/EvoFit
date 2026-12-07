@@ -42,11 +42,11 @@ unset($_SESSION['flash_sucesso']);
 
 iniciarLayout('Treinos de ' . $aluno['nome_completo'], $usuarioLogado, 'treinos', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/alunos/visualizar.php?id=<?= (int) $alunoId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar ao aluno</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/alunos/visualizar.php?id=' . (int) $alunoId), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> <?= temVoltar() ? 'Voltar' : 'Voltar ao aluno' ?></a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Treinos de <?= htmlspecialchars($aluno['nome_completo'], ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podeGerenciar): ?>
-            <a href="/evfit/pages/treinos/novo.php?aluno_id=<?= (int) $alunoId ?>" class="btn-primario">
+            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/novo.php?aluno_id=' . (int) $alunoId), ENT_QUOTES, 'UTF-8') ?>" class="btn-primario">
                 <?= $treinoAtivo ? '+ Novo treino (encerra o atual)' : '+ Novo treino' ?>
             </a>
         <?php endif; ?>
@@ -79,9 +79,9 @@ iniciarLayout('Treinos de ' . $aluno['nome_completo'], $usuarioLogado, 'treinos'
                 </div>
             </div>
             <div class="acoes-form" style="margin-top:16px;">
-                <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $treinoAtivo['id'] ?>" class="btn-outline-laranja">Ver detalhes</a>
+                <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/visualizar.php?id=' . (int) $treinoAtivo['id']), ENT_QUOTES, 'UTF-8') ?>" class="btn-outline-laranja">Ver detalhes</a>
                 <?php if ($podeGerenciar): ?>
-                    <a href="/evfit/pages/treinos/editar.php?id=<?= (int) $treinoAtivo['id'] ?>" class="btn-outline-laranja">Editar</a>
+                    <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/editar.php?id=' . (int) $treinoAtivo['id']), ENT_QUOTES, 'UTF-8') ?>" class="btn-outline-laranja">Editar</a>
                 <?php endif; ?>
             </div>
         <?php else: ?>
@@ -114,9 +114,9 @@ iniciarLayout('Treinos de ' . $aluno['nome_completo'], $usuarioLogado, 'treinos'
                         <span class="badge <?= classeBadgeTreino($t['status']) ?>"><?= rotuloTreino($t['status']) ?></span>
                     </td>
                     <td class="acoes">
-                        <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Ver</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/visualizar.php?id=' . (int) $t['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
                         <?php if ($podeGerenciar): ?>
-                            <a href="/evfit/pages/treinos/editar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Editar</a>
+                            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/editar.php?id=' . (int) $t['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Editar</a>
                         <?php endif; ?>
                     </td>
                 </tr>

@@ -83,7 +83,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                             <td><?= htmlspecialchars(formatarData($m['data_vencimento']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><span class="badge badge-inativo">Vencida</span></td>
                             <td class="acoes">
-                                <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $m['id'] ?>" class="link-acao">Ver</a>
+                                <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/mensalidades/visualizar.php?id=' . (int) $m['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -121,7 +121,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                                 <?= (int) $m['dias_restantes'] === 0 ? 'Vence hoje' : 'Vence em ' . (int) $m['dias_restantes'] . ' dia(s)' ?>
                             </span></td>
                             <td class="acoes">
-                                <a href="/evfit/pages/mensalidades/visualizar.php?id=<?= (int) $m['id'] ?>" class="link-acao">Ver</a>
+                                <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/mensalidades/visualizar.php?id=' . (int) $m['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -186,7 +186,7 @@ iniciarLayout('Alertas', $usuarioLogado, 'alertas', 'conteudo conteudo-larga');
                         <td><?= htmlspecialchars($t['instrutor_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars(formatarDataHora($t['data_criacao']), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="acoes">
-                            <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Ver</a>
+                            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/visualizar.php?id=' . (int) $t['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>

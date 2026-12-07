@@ -41,13 +41,13 @@ try {
 
 $itensNuncaAvaliados = array_map(fn ($a) => [
     'texto' => $a['aluno_nome'],
-    'href' => '/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $a['aluno_id'],
+    'href' => comOrigem('/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $a['aluno_id']),
     'detalhe' => 'aluno desde ' . formatarData($a['data_cadastro']),
 ], $nuncaAvaliados);
 
 $itensReavaliacao = array_map(fn ($a) => [
     'texto' => $a['aluno_nome'],
-    'href' => '/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $a['aluno_id'],
+    'href' => comOrigem('/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $a['aluno_id']),
     'detalhe' => formatarData($a['ultima_avaliacao']) . ' (' . (int) $a['dias_desde_ultima'] . ' dias)',
 ], $reavaliacaoAtrasada);
 
@@ -136,8 +136,8 @@ iniciarLayout('Avaliações', $usuarioLogado, 'avaliacoes', 'conteudo conteudo-l
                     <td><?= number_format((float) $av['imc'], 2, ',', '.') ?></td>
                     <td><?= htmlspecialchars($av['avaliador_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="acoes">
-                        <a href="/evfit/pages/avaliacoes/visualizar.php?id=<?= (int) $av['id'] ?>" class="link-acao">Ver</a>
-                        <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $av['aluno_id'] ?>" class="link-acao">Histórico</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/visualizar.php?id=' . (int) $av['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $av['aluno_id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Histórico</a>
                     </td>
                 </tr>
             <?php endforeach; ?>

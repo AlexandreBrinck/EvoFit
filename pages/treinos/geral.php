@@ -50,13 +50,13 @@ try {
 
 $itensSemTreino = array_map(fn ($a) => [
     'texto' => $a['aluno_nome'],
-    'href' => '/evfit/pages/treinos/index.php?aluno_id=' . (int) $a['aluno_id'],
+    'href' => comOrigem('/evfit/pages/treinos/index.php?aluno_id=' . (int) $a['aluno_id']),
     'detalhe' => 'aluno desde ' . formatarData($a['data_cadastro']),
 ], $alunosSemTreino);
 
 $itensSemExercicios = array_map(fn ($t) => [
     'texto' => $t['nome'] . ' - ' . $t['aluno_nome'],
-    'href' => '/evfit/pages/treinos/visualizar.php?id=' . (int) $t['id'],
+    'href' => comOrigem('/evfit/pages/treinos/visualizar.php?id=' . (int) $t['id']),
     'detalhe' => formatarData($t['data_criacao']),
 ], $treinosSemExercicios);
 
@@ -149,8 +149,8 @@ iniciarLayout('Treinos', $usuarioLogado, 'treinos', 'conteudo conteudo-larga');
                     <td><?= (int) $t['total_exercicios'] ?></td>
                     <td><span class="badge <?= classeBadgeTreino($t['status']) ?>"><?= rotuloTreino($t['status']) ?></span></td>
                     <td class="acoes">
-                        <a href="/evfit/pages/treinos/visualizar.php?id=<?= (int) $t['id'] ?>" class="link-acao">Ver</a>
-                        <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $t['aluno_id'] ?>" class="link-acao">Histórico</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/visualizar.php?id=' . (int) $t['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/index.php?aluno_id=' . (int) $t['aluno_id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Histórico</a>
                     </td>
                 </tr>
             <?php endforeach; ?>

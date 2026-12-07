@@ -47,7 +47,7 @@ unset($_SESSION['flash_erro']);
 
 iniciarLayout('Mensalidade', $usuarioLogado, 'mensalidades');
 ?>
-    <a href="/evfit/pages/mensalidades/index.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/mensalidades/index.php'), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Mensalidade - <?= htmlspecialchars(formatarCompetencia($mensalidade['competencia']), ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podePagar): ?>

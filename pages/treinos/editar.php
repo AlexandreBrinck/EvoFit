@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($resultado['sucesso']) {
         $_SESSION['flash_sucesso'] = $resultado['mensagem'];
-        header('Location: /evfit/pages/treinos/index.php?aluno_id=' . (int) $treino['aluno_id']);
+        header('Location: ' . destinoMantendoVoltar('/evfit/pages/treinos/index.php?aluno_id=' . (int) $treino['aluno_id']));
         exit;
     }
 
@@ -68,7 +68,7 @@ unset($_SESSION['flash_erro']);
 
 iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $treino['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/treinos/index.php?aluno_id=' . (int) $treino['aluno_id']), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar treino</h2>
     <p class="nota">
         Aluno: <strong><?= htmlspecialchars($treino['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></strong> -
@@ -92,7 +92,7 @@ iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-lar
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="/evfit/pages/treinos/editar.php?id=<?= (int) $id ?>" class="form-cadastro largo" novalidate>
+    <form method="POST" action="<?= htmlspecialchars(mantendoVoltar('/evfit/pages/treinos/editar.php?id=' . (int) $id), ENT_QUOTES, 'UTF-8') ?>" class="form-cadastro largo" novalidate>
         <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
@@ -117,7 +117,7 @@ iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-lar
     <div class="tabela-wrapper" style="margin-top:24px;">
         <div class="cabecalho-pagina">
             <h3 style="margin:0;">Exercícios do treino</h3>
-            <a href="/evfit/pages/treinos/exercicio_novo.php?treino_id=<?= (int) $id ?>" class="btn-primario">+ Adicionar exercício</a>
+            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/exercicio_novo.php?treino_id=' . (int) $id), ENT_QUOTES, 'UTF-8') ?>" class="btn-primario">+ Adicionar exercício</a>
         </div>
 
         <?php if (empty($exerciciosDoTreino)): ?>
@@ -147,8 +147,8 @@ iniciarLayout('Editar treino', $usuarioLogado, 'treinos', 'conteudo conteudo-lar
                         <td><?= $te['descanso'] ? htmlspecialchars($te['descanso'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
                         <td><?= $te['observacoes'] ? htmlspecialchars($te['observacoes'], ENT_QUOTES, 'UTF-8') : '-' ?></td>
                         <td class="acoes">
-                            <a href="/evfit/pages/treinos/exercicio_editar.php?id=<?= (int) $te['id'] ?>" class="link-acao">Editar</a>
-                            <form method="POST" action="/evfit/pages/treinos/exercicio_remover.php" class="form-inline"
+                            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/exercicio_editar.php?id=' . (int) $te['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Editar</a>
+                            <form method="POST" action="<?= htmlspecialchars(mantendoVoltar('/evfit/pages/treinos/exercicio_remover.php'), ENT_QUOTES, 'UTF-8') ?>" class="form-inline"
                                   data-confirmar data-mensagem="Remover este exercício do treino?">
                                 <?= campoCsrf() ?>
                                 <input type="hidden" name="id" value="<?= (int) $te['id'] ?>">

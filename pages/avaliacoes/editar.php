@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($resultado['sucesso']) {
         $_SESSION['flash_sucesso'] = $resultado['mensagem'];
-        header('Location: /evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $avaliacao['aluno_id']);
+        header('Location: ' . destinoMantendoVoltar('/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $avaliacao['aluno_id']));
         exit;
     }
 
@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Editar avaliação', $usuarioLogado, 'avaliacoes');
 ?>
-    <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $avaliacao['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $avaliacao['aluno_id']), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar avaliação física</h2>
     <p class="nota">Aluno: <strong><?= htmlspecialchars($avaliacao['aluno_nome'], ENT_QUOTES, 'UTF-8') ?></strong></p>
 
@@ -86,7 +86,7 @@ iniciarLayout('Editar avaliação', $usuarioLogado, 'avaliacoes');
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="/evfit/pages/avaliacoes/editar.php?id=<?= (int) $id ?>" class="form-cadastro largo form-grid" novalidate>
+    <form method="POST" action="<?= htmlspecialchars(mantendoVoltar('/evfit/pages/avaliacoes/editar.php?id=' . (int) $id), ENT_QUOTES, 'UTF-8') ?>" class="form-cadastro largo form-grid" novalidate>
         <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 

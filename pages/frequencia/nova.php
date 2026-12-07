@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log('Erro ao verificar mensalidades vencidas na frequencia: ' . $e->getMessage());
             }
 
-            header('Location: /evfit/pages/frequencia/index.php?aluno_id=' . $alunoIdSelecionado);
+            header('Location: ' . destinoMantendoVoltar('/evfit/pages/frequencia/index.php?aluno_id=' . $alunoIdSelecionado));
             exit;
         }
 
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Registrar entrada', $usuarioLogado, 'frequencia');
 ?>
-    <a href="/evfit/pages/frequencia/geral.php" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/frequencia/geral.php'), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Registrar entrada</h2>
 
     <?php if (!empty($erros)): ?>
@@ -91,7 +91,7 @@ iniciarLayout('Registrar entrada', $usuarioLogado, 'frequencia');
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="/evfit/pages/frequencia/nova.php" class="form-cadastro" novalidate>
+    <form method="POST" action="<?= htmlspecialchars(mantendoVoltar('/evfit/pages/frequencia/nova.php'), ENT_QUOTES, 'UTF-8') ?>" class="form-cadastro" novalidate>
         <?= campoCsrf() ?>
         <label for="aluno_id">Aluno *</label>
         <select id="aluno_id" name="aluno_id" required>

@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($resultado['sucesso']) {
         $_SESSION['flash_sucesso'] = $resultado['mensagem'];
-        header('Location: /evfit/pages/avaliacoes/index.php?aluno_id=' . $alunoId);
+        header('Location: ' . destinoMantendoVoltar('/evfit/pages/avaliacoes/index.php?aluno_id=' . $alunoId));
         exit;
     }
 
@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Nova avaliação', $usuarioLogado, 'avaliacoes');
 ?>
-    <a href="/evfit/pages/avaliacoes/index.php?aluno_id=<?= (int) $alunoId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/avaliacoes/index.php?aluno_id=' . (int) $alunoId), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Nova avaliação física</h2>
     <p class="nota">Aluno: <strong><?= htmlspecialchars($aluno['nome_completo'], ENT_QUOTES, 'UTF-8') ?></strong></p>
 
@@ -71,7 +71,7 @@ iniciarLayout('Nova avaliação', $usuarioLogado, 'avaliacoes');
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="/evfit/pages/avaliacoes/nova.php?aluno_id=<?= (int) $alunoId ?>" class="form-cadastro largo form-grid" novalidate>
+    <form method="POST" action="<?= htmlspecialchars(mantendoVoltar('/evfit/pages/avaliacoes/nova.php?aluno_id=' . (int) $alunoId), ENT_QUOTES, 'UTF-8') ?>" class="form-cadastro largo form-grid" novalidate>
         <?= campoCsrf() ?>
         <input type="hidden" name="aluno_id" value="<?= (int) $alunoId ?>">
 

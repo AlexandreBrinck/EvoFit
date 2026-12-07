@@ -34,11 +34,11 @@ try {
 
 iniciarLayout($treino['nome'], $usuarioLogado, 'treinos', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/treinos/index.php?aluno_id=<?= (int) $treino['aluno_id'] ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/treinos/index.php?aluno_id=' . (int) $treino['aluno_id']), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2><?= htmlspecialchars($treino['nome'], ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podeGerenciar): ?>
-            <a href="/evfit/pages/treinos/editar.php?id=<?= (int) $treino['id'] ?>" class="btn-primario">Editar</a>
+            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/treinos/editar.php?id=' . (int) $treino['id']), ENT_QUOTES, 'UTF-8') ?>" class="btn-primario">Editar</a>
         <?php endif; ?>
     </div>
 

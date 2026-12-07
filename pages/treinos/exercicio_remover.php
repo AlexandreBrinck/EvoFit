@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/layout.php'; // destinoMantendoVoltar()
 require_once __DIR__ . '/../../includes/treinos.php';
 
 exigirPerfil(['admin', 'instrutor']);
@@ -35,5 +36,5 @@ if (empty($treinoId)) {
     exit;
 }
 
-header('Location: /evfit/pages/treinos/editar.php?id=' . (int) $treinoId);
+header('Location: ' . destinoMantendoVoltar('/evfit/pages/treinos/editar.php?id=' . (int) $treinoId));
 exit;

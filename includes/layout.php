@@ -109,6 +109,7 @@ function formularioNovoComAluno(string $acao, array $alunosAtivos, string $rotul
     ?>
     <form method="GET" action="<?= htmlspecialchars($acao, ENT_QUOTES, 'UTF-8') ?>" class="form-novo-aluno" data-sem-loading>
         <label for="novo_aluno_id" class="sr-only">Aluno</label>
+        <input type="hidden" name="voltar" value="<?= htmlspecialchars($_SERVER['REQUEST_URI'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
         <select id="novo_aluno_id" name="aluno_id" required>
             <option value="">Selecione o aluno...</option>
             <?php foreach ($alunosAtivos as $a): ?>
@@ -118,6 +119,72 @@ function formularioNovoComAluno(string $acao, array $alunosAtivos, string $rotul
         <button type="submit" class="btn-primario"><?= htmlspecialchars($rotuloBotao, ENT_QUOTES, 'UTF-8') ?></button>
     </form>
     <?php
+}
+
+// Navegacao "Voltar": a pagina de origem vai no parametro GET "voltar".
+// So aceita caminhos internos do sistema (/evfit/pages/...php), para nao
+// virar um redirecionamento aberto para sites externos.
+function urlVoltar(string $padrao): string
+{
+    $voltar = $_GET['voltar'] ?? '';
+    if (is_string($voltar) && strlen($voltar) <= 1000
+        && preg_match('#^/evfit/pages/[A-Za-z0-9_/-]+\.php(\?[A-Za-z0-9_\-=&%.+]*)?$#', $voltar)) {
+        return $voltar;
+    }
+    return $padrao;
+}
+
+function temVoltar(): bool
+{
+    return urlVoltar('') !== '';
+}
+
+// Link para outra pagina, levando a pagina atual como origem.
+function comOrigem(string $url): string
+{
+    return $url . (str_contains($url, '?') ? '&' : '?') . 'voltar=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '');
+}
+
+// Repassa a origem recebida (para action de formulario e redirecionamentos).
+function mantendoVoltar(string $url): string
+{
+    $voltar = urlVoltar('');
+    if ($voltar === '') {
+        return $url;
+    }
+    return $url . (str_contains($url, '?') ? '&' : '?') . 'voltar=' . rawurlencode($voltar);
+}
+
+// Para onde ir depois de salvar um formulario. Se o formulario foi aberto
+// a partir da propria pagina de destino (ex.: historico -> nova avaliacao
+// -> historico), volta para ela como estava, com a origem dela; assim o
+// Voltar do destino nunca aponta para ele mesmo.
+function destinoMantendoVoltar(string $destino): string
+{
+    $voltar = urlVoltar('');
+    if ($voltar !== '' && mesmaPagina($voltar, $destino)) {
+        return $voltar;
+    }
+    return mantendoVoltar($destino);
+}
+
+// Mesma pagina = mesmo caminho e mesmos valores para os parametros do
+// destino (os demais parametros da origem, como filtros, sao ignorados).
+function mesmaPagina(string $url, string $destino): bool
+{
+    $a = parse_url($url);
+    $b = parse_url($destino);
+    if (($a['path'] ?? '') !== ($b['path'] ?? '')) {
+        return false;
+    }
+    parse_str($a['query'] ?? '', $paramsUrl);
+    parse_str($b['query'] ?? '', $paramsDestino);
+    foreach ($paramsDestino as $chave => $valor) {
+        if (($paramsUrl[$chave] ?? null) !== $valor) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Botoes "Exportar CSV" e "Imprimir" dos relatorios. O CSV usa a mesma

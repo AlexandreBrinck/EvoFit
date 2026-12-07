@@ -70,11 +70,11 @@ unset($_SESSION['flash_sucesso']);
 
 iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'avaliacoes', 'conteudo conteudo-larga');
 ?>
-    <a href="/evfit/pages/alunos/visualizar.php?id=<?= (int) $alunoId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar ao aluno</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/alunos/visualizar.php?id=' . (int) $alunoId), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> <?= temVoltar() ? 'Voltar' : 'Voltar ao aluno' ?></a>
     <div class="cabecalho-pagina" style="margin-top:8px;">
         <h2>Avaliações de <?= htmlspecialchars($aluno['nome_completo'], ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($podeGerenciar): ?>
-            <a href="/evfit/pages/avaliacoes/nova.php?aluno_id=<?= (int) $alunoId ?>" class="btn-primario">+ Nova avaliação</a>
+            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/nova.php?aluno_id=' . (int) $alunoId), ENT_QUOTES, 'UTF-8') ?>" class="btn-primario">+ Nova avaliação</a>
         <?php endif; ?>
     </div>
 
@@ -112,9 +112,9 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
                 </div>
             </div>
             <div class="acoes-form" style="margin-top:16px;">
-                <a href="/evfit/pages/avaliacoes/visualizar.php?id=<?= (int) $avaliacaoAtual['id'] ?>" class="btn-outline-laranja">Ver detalhes</a>
+                <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/visualizar.php?id=' . (int) $avaliacaoAtual['id']), ENT_QUOTES, 'UTF-8') ?>" class="btn-outline-laranja">Ver detalhes</a>
                 <?php if ($podeGerenciar): ?>
-                    <a href="/evfit/pages/avaliacoes/editar.php?id=<?= (int) $avaliacaoAtual['id'] ?>" class="btn-outline-laranja">Editar</a>
+                    <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/editar.php?id=' . (int) $avaliacaoAtual['id']), ENT_QUOTES, 'UTF-8') ?>" class="btn-outline-laranja">Editar</a>
                 <?php endif; ?>
             </div>
         <?php else: ?>
@@ -128,6 +128,9 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
             <?php if (count($historico) >= 2 && $series !== null): ?>
                 <form method="GET" action="/evfit/pages/avaliacoes/index.php" class="form-indicador" data-grafico-seletor>
                     <input type="hidden" name="aluno_id" value="<?= (int) $alunoId ?>">
+                    <?php if (temVoltar()): ?>
+                        <input type="hidden" name="voltar" value="<?= htmlspecialchars(urlVoltar(''), ENT_QUOTES, 'UTF-8') ?>">
+                    <?php endif; ?>
                     <label for="indicador">Indicador</label>
                     <select id="indicador" name="indicador">
                         <?php foreach ($indicadores as $chave => $ind): ?>
@@ -271,9 +274,9 @@ iniciarLayout('Avaliações de ' . $aluno['nome_completo'], $usuarioLogado, 'ava
                     <td><?= number_format((float) $av['imc'], 2, ',', '.') ?></td>
                     <td><?= htmlspecialchars($av['avaliador_nome'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="acoes">
-                        <a href="/evfit/pages/avaliacoes/visualizar.php?id=<?= (int) $av['id'] ?>" class="link-acao">Ver</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/visualizar.php?id=' . (int) $av['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
                         <?php if ($podeGerenciar): ?>
-                            <a href="/evfit/pages/avaliacoes/editar.php?id=<?= (int) $av['id'] ?>" class="link-acao">Editar</a>
+                            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/avaliacoes/editar.php?id=' . (int) $av['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Editar</a>
                         <?php endif; ?>
                     </td>
                 </tr>

@@ -40,7 +40,7 @@ iniciarLayout('Frequência', $usuarioLogado, 'frequencia', 'conteudo conteudo-la
     <div class="cabecalho-pagina">
         <h2>Frequência</h2>
         <?php if ($podeRegistrar): ?>
-            <a href="/evfit/pages/frequencia/nova.php" class="btn-primario">+ Registrar entrada</a>
+            <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/frequencia/nova.php'), ENT_QUOTES, 'UTF-8') ?>" class="btn-primario">+ Registrar entrada</a>
         <?php endif; ?>
     </div>
 
@@ -87,7 +87,7 @@ iniciarLayout('Frequência', $usuarioLogado, 'frequencia', 'conteudo conteudo-la
             <h3>Nenhum registro de frequência</h3>
             <p><?= ($alunoFiltro !== null || $dataInicio !== '' || $dataFim !== '') ? 'Ajuste os filtros para ver outros registros.' : 'Registros de entrada aparecerão aqui.' ?></p>
             <?php if ($podeRegistrar): ?>
-                <a href="/evfit/pages/frequencia/nova.php" class="btn-primario">+ Registrar entrada</a>
+                <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/frequencia/nova.php'), ENT_QUOTES, 'UTF-8') ?>" class="btn-primario">+ Registrar entrada</a>
             <?php endif; ?>
         </div>
     <?php else: ?>
@@ -113,7 +113,7 @@ iniciarLayout('Frequência', $usuarioLogado, 'frequencia', 'conteudo conteudo-la
                     <td><?= htmlspecialchars($f['registrado_por_nome'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($f['observacoes'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="acoes">
-                        <a href="/evfit/pages/frequencia/visualizar.php?id=<?= (int) $f['id'] ?>" class="link-acao">Ver</a>
+                        <a href="<?= htmlspecialchars(comOrigem('/evfit/pages/frequencia/visualizar.php?id=' . (int) $f['id']), ENT_QUOTES, 'UTF-8') ?>" class="link-acao">Ver</a>
                     </td>
                 </tr>
             <?php endforeach; ?>

@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($resultado['sucesso']) {
         $_SESSION['flash_sucesso'] = $resultado['mensagem'];
-        header('Location: /evfit/pages/treinos/editar.php?id=' . $treinoId);
+        header('Location: ' . destinoMantendoVoltar('/evfit/pages/treinos/editar.php?id=' . $treinoId));
         exit;
     }
 
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 iniciarLayout('Editar exercício do treino', $usuarioLogado, 'treinos');
 ?>
-    <a href="/evfit/pages/treinos/editar.php?id=<?= (int) $treinoId ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
+    <a href="<?= htmlspecialchars(urlVoltar('/evfit/pages/treinos/editar.php?id=' . (int) $treinoId), ENT_QUOTES, 'UTF-8') ?>" class="link-voltar"><?= icone('arrow-left') ?> Voltar</a>
     <h2>Editar exercício do treino</h2>
     <?php if ($treino): ?>
         <p class="nota">Treino: <strong><?= htmlspecialchars($treino['nome'], ENT_QUOTES, 'UTF-8') ?></strong></p>
@@ -85,7 +85,7 @@ iniciarLayout('Editar exercício do treino', $usuarioLogado, 'treinos');
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="/evfit/pages/treinos/exercicio_editar.php?id=<?= (int) $id ?>" class="form-cadastro largo form-grid" novalidate>
+    <form method="POST" action="<?= htmlspecialchars(mantendoVoltar('/evfit/pages/treinos/exercicio_editar.php?id=' . (int) $id), ENT_QUOTES, 'UTF-8') ?>" class="form-cadastro largo form-grid" novalidate>
         <?= campoCsrf() ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
